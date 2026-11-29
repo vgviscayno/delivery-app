@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parsePhilippineMobile, parsePhilippinePhone } from "./phone.js";
+import {
+  formatPhilippinePhone,
+  parsePhilippineMobile,
+  parsePhilippinePhone,
+} from "./phone.js";
 
 describe("parsePhilippinePhone", () => {
   it.each([
@@ -47,5 +51,15 @@ describe("parsePhilippineMobile", () => {
     "call us",
   ])("refuses %j", (text) => {
     expect(parsePhilippineMobile(text)).toBeNull();
+  });
+});
+
+describe("formatPhilippinePhone", () => {
+  it("shows a stored mobile the way a customer writes it", () => {
+    expect(formatPhilippinePhone("+639171234567")).toBe("0917 123 4567");
+  });
+
+  it("shows a stored Metro Manila landline with its area code", () => {
+    expect(formatPhilippinePhone("+63281234567")).toBe("(02) 8123 4567");
   });
 });

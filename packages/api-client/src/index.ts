@@ -2,6 +2,17 @@ import type { ServerClock } from "@courier/domain";
 import { toServerClock } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
 
+export {
+  ADDRESS_GONE,
+  type Address,
+  type AddressDraft,
+  type ArrivalContact,
+  deleteAddress,
+  fetchAddresses,
+  INVALID_ARRIVAL_CONTACT_PHONE,
+  saveAddress,
+  setDefaultAddress,
+} from "./addresses.js";
 export { type AppStateSource, onSignedOut, refreshWhileActive } from "./app-session.js";
 export {
   deleteCategory,
