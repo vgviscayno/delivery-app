@@ -13,7 +13,7 @@
       // reflowing them would bury the next real edit in whitespace churn. (Biome doesn't
       // format Markdown yet; this keeps it that way when it does.)
       "!GLOSSARY.md",
-      "!CLAUDE.md",
+      "!AGENTS.md",
       "!docs",
       "!.scratch",
       // Predates the TypeScript workspace.
