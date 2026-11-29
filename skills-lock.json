@@ -40,8 +40,8 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "b78689833404148c769077355e12dbe5ad996a158a1e21e58ddf169e439d9d8c",
-      "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+      "computedHash": "7d4453f798d7785c945972abe0871493caf884fa3ee82725cc71e783de6176ea",
+      "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18"
     },
     "git-guardrails-claude-code": {
       "source": "mattpocock/skills",
@@ -201,8 +201,8 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
-      "computedHash": "17496514c92954f68eacdf2b1221e2ddb39fa231b83f03c70bc7d4422f704b2d",
-      "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+      "computedHash": "be8bbacaa75f05ab8ca5fb62df61dce00b46b336088ffcc5eb29545b6e6f0768",
+      "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18"
     },
     "triage": {
       "source": "mattpocock/skills",
