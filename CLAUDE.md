@@ -2,6 +2,8 @@
 
 Verify changes with `pnpm verify`, the same steps as CI's TypeScript job: Biome, the comment ratchet, Knip, build, typecheck, test. Code carries no comments (ADR 0014): `/delete-comments` shrinks `comments-baseline.json`, and `pnpm comments:update` locks a deletion in. `pnpm fix` applies Biome's safe fixes. Database changes also need `pnpm test:db` and `pnpm db:lint`. One pgTAP file alone: `pnpm --filter @courier/db test:db supabase/tests/<name>_test.sql`.
 
+Expo packages sit a patch or two behind latest: the local `safe-chain` wrapper holds back fresh releases. When `expo install` asks for one, pin the newest compatible `~x.y.0` it allows and carry on; the gap is expected, not a caveat to report.
+
 ## Agent skills
 
 ### Issue tracker
@@ -15,3 +17,7 @@ The five canonical triage roles, used verbatim as label strings. See `docs/agent
 ### Domain docs
 
 Single-context — one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Skill patches
+
+A skills update that rewrites `implement`, `code-review` or `ask-matt` deletes local paragraphs. See `docs/agents/skill-patches.md`.
