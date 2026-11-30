@@ -6,12 +6,15 @@ status: accepted
 
 Source files carry no comments. `scripts/check-comments.mjs` enforces it in `pnpm verify` and in CI's `comments` job, for `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.sql` and `.sh` files. What a comment used to say goes somewhere that is checked or read on purpose:
 
+- **A rule the code must follow** goes in a type, a check or the code's structure, so that breaking it fails a build or a test.
 - **What the code does** goes in a name, a type or a test. If the code needs a comment to be understood, the code is the thing to change.
-- **Why it was built this way**, when that is not obvious and would be expensive to rediscover, goes in an ADR in `docs/adr/`.
+- **Why a choice was made**, when that is not obvious and would be expensive to rediscover, goes in an ADR in `docs/adr/`. An ADR records the reason only. It never holds a rule that a later author has to remember to follow: when a reason leads to a rule, the code carries the rule and the ADR says why it is there.
 - **A known shortcut** ("until then", "for now", a placeholder) goes in a GitHub issue, so the debt is visible and someone can pick it up.
 - **A domain term** goes in `GLOSSARY.md`.
 
 **Why: comments in this repo are mostly written by agents, and agents read them back as truth.** A comment that explains a workaround makes the workaround look settled, and the next change copies it. A comment that has gone stale gets repeated as fact. An ADR has a date and a status and can be superseded. An issue can be closed. A comment can only go quietly wrong.
+
+**Why a rule goes in code, not in an ADR: agents handle nuance in prose badly.** A rule an agent has to remember gets forgotten, and a rule the code enforces does not. While #130 was being built, an agent twice proposed writing a rule into an ADR, and both times the code took the rule instead. `createCourierClient` signs out on any `42501`, so no caller has to remember the refusal rule from ADR 0015. A caveat proposed for ADR 0019, that any column from the server may be null, became #146 instead: the RPC types are to be widened, so no caller has to remember it.
 
 **The rule is a ratchet, not a big-bang deletion.** `comments-baseline.json` holds the number of comment lines each file is allowed. `pnpm comments` fails if any file has more than its allowance, so no comment is ever added, and also fails if a file has fewer, so a deletion is locked in with `pnpm comments:update` in the same PR. A file that is not in the baseline is allowed none. The baseline only ever shrinks: `pnpm comments:update` refuses to raise any file's allowance, and CI runs `pnpm comments --against` the base commit, which fails a PR whose baseline allows more than the base's did. `/delete-comments` is the skill that shrinks it, using the script's `--list` and `--strip` modes.
 
