@@ -4,7 +4,9 @@ status: accepted
 
 # Every app asks the server who signed in, and keeps phone sessions encrypted
 
-Customers, drivers and dispatchers all sign in to the one Supabase Auth instance. Authenticating proves only that an account exists, so each surface then asks the server who the account is: `console_profile()`, or the customer or driver equivalent. Anything except an active account of that surface's kind is signed straight back out, and the surface reports `refused`. By the time a screen sees `refused`, the session has already been dropped on that device.
+Customers, drivers and dispatchers all sign in to the one Supabase Auth instance. Authenticating proves only that an account exists, so each surface then asks the server who the account is: `console_profile()`, or the customer or driver equivalent. Anything except an active account of that surface's kind is signed straight back out, and the surface reports `refused`.
+
+**A refusal ends the session wherever it happens.** `insufficient_privilege` (`42501`) means only "this account may not use this surface": the server's guards raise it, and nothing else does. `createCourierClient` signs out on this device whenever any response carries it, and `onSignedOut` reports `refused`, so a customer deactivated mid-session is told why rather than left on a screen of failures.
 
 **Resuming is re-asking.** A session stored earlier (in the browser's localStorage, or SecureStore on a phone) is picked up and the server is asked again, because the account may have been deactivated in between. If the server can't vouch for a session, the session is dropped, not kept on trust. Resuming a driver's session changes nothing on the server: resuming is not signing in, and signing in is what puts a driver On duty.
 

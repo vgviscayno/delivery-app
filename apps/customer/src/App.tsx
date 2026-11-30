@@ -90,10 +90,10 @@ function Session({ client }: { client: CourierClient }) {
 
   useEffect(
     () =>
-      onSignedOut(client, () => {
+      onSignedOut(client, (reason) => {
         clearCart();
         setSession((current) =>
-          current.status === "customer" ? { status: "signed-out" } : current,
+          current.status === "customer" ? withRefusedNotice({ status: reason }) : current,
         );
       }),
     [client],

@@ -101,9 +101,9 @@ function Session({
 
   useEffect(
     () =>
-      onSignedOut(client, () =>
+      onSignedOut(client, (reason) =>
         setSession((current) =>
-          current.status === "driver" ? { status: "signed-out" } : current,
+          current.status === "driver" ? withRefusedNotice({ status: reason }) : current,
         ),
       ),
     [client],

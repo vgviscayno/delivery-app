@@ -2,6 +2,7 @@ import {
   type ConsoleAccess,
   type ConsoleCredentials,
   type CourierClient,
+  onSignedOut,
   resumeConsoleSession,
   signInToConsole,
   signOutOfConsole,
@@ -61,16 +62,15 @@ export function App({ client, idleTimeoutMs }: AppProps) {
     };
   }, [client, idleTimeoutMs, idleNotice]);
 
-  useEffect(() => {
-    const { data } = client.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
+  useEffect(
+    () =>
+      onSignedOut(client, (reason) =>
         setSession((current) =>
-          current.status === "dispatcher" ? { status: "signed-out" } : current,
-        );
-      }
-    });
-    return () => data.subscription.unsubscribe();
-  }, [client]);
+          current.status === "dispatcher" ? settle({ status: reason }) : current,
+        ),
+      ),
+    [client],
+  );
 
   const signIn = useCallback(
     async (credentials: ConsoleCredentials) => {

@@ -1,4 +1,6 @@
-import type { CourierClient } from "./client.js";
+import { type CourierClient, takeRefusal } from "./client.js";
+
+export type SignOutReason = "refused" | "signed-out";
 
 export interface AppStateSource {
   readonly currentState: string | null | undefined;
@@ -14,9 +16,12 @@ export function refreshWhileActive(client: CourierClient, appState: AppStateSour
   return () => subscription.remove();
 }
 
-export function onSignedOut(client: CourierClient, listener: () => void) {
+export function onSignedOut(
+  client: CourierClient,
+  listener: (reason: SignOutReason) => void,
+) {
   const { data } = client.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") listener();
+    if (event === "SIGNED_OUT") listener(takeRefusal(client) ? "refused" : "signed-out");
   });
   return () => data.subscription.unsubscribe();
 }

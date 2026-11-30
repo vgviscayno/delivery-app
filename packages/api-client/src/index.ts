@@ -12,7 +12,12 @@ export {
   saveAddress,
   setDefaultAddress,
 } from "./addresses.js";
-export { type AppStateSource, onSignedOut, refreshWhileActive } from "./app-session.js";
+export {
+  type AppStateSource,
+  onSignedOut,
+  refreshWhileActive,
+  type SignOutReason,
+} from "./app-session.js";
 export {
   deleteCategory,
   deleteProduct,

@@ -12,21 +12,49 @@ export interface CourierClientOptions {
   readonly sessionStorage?: SupportedStorage;
 }
 
+const REFUSED = "42501";
+
+const refusedClients = new WeakSet<CourierClient>();
+
 export function createCourierClient(
   env: BackendEnv,
   { sessionStorage }: CourierClientOptions = {},
 ): CourierClient {
-  if (!sessionStorage)
-    return createClient<Database>(env.supabaseUrl, env.supabaseAnonKey);
+  const signOutWhenRefused: typeof fetch = async (input, init) => {
+    const response = await fetch(input, init);
+    if (!response.ok && (await isRefusal(response))) {
+      refusedClients.add(client);
+      void client.auth.signOut({ scope: "local" });
+    }
+    return response;
+  };
 
-  return createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
-    auth: {
-      storage: sessionStorage,
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-    },
+  const client = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
+    global: { fetch: signOutWhenRefused },
+    ...(sessionStorage && {
+      auth: {
+        storage: sessionStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+      },
+    }),
   });
+  return client;
+}
+
+export function takeRefusal(client: CourierClient): boolean {
+  return refusedClients.delete(client);
+}
+
+async function isRefusal(response: Response): Promise<boolean> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  return (
+    typeof body === "object" && body !== null && "code" in body && body.code === REFUSED
+  );
 }
 
 export const NETWORK_FAILURE = "network_failure";
