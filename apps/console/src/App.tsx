@@ -6,6 +6,7 @@ import {
   resumeConsoleSession,
   signInToConsole,
   signOutOfConsole,
+  withRefusedNotice,
 } from "@courier/api-client";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { hasIdledOut } from "./idle.js";
@@ -128,7 +129,7 @@ function SignedIn({
 function settle(access: ConsoleAccess): Session {
   if (access.status === "dispatcher") return access;
   clearActivity();
-  return access.status === "refused" ? { ...access, notice: REFUSED_NOTICE } : access;
+  return withRefusedNotice(access, REFUSED_NOTICE);
 }
 
 function messageOf(error: unknown): string {

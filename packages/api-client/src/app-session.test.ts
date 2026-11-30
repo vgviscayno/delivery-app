@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { onSignedOut } from "./app-session.js";
+import { onSignedOut, withRefusedNotice } from "./app-session.js";
 import { createCourierClient } from "./client.js";
 
 const env = { supabaseUrl: "http://127.0.0.1:54321", supabaseAnonKey: "anon-key" };
@@ -63,5 +63,20 @@ describe("onSignedOut", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("withRefusedNotice", () => {
+  it("adds the notice to a refusal", () => {
+    expect(withRefusedNotice({ status: "refused" }, "Not for you.")).toEqual({
+      status: "refused",
+      notice: "Not for you.",
+    });
+  });
+
+  it("leaves any other access alone", () => {
+    expect(withRefusedNotice({ status: "signed-out" }, "Not for you.")).toEqual({
+      status: "signed-out",
+    });
   });
 });

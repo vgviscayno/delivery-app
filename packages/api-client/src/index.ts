@@ -17,6 +17,7 @@ export {
   onSignedOut,
   refreshWhileActive,
   type SignOutReason,
+  withRefusedNotice,
 } from "./app-session.js";
 export {
   deleteCategory,

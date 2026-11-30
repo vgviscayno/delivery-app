@@ -25,3 +25,10 @@ export function onSignedOut(
   });
   return () => data.subscription.unsubscribe();
 }
+
+export function withRefusedNotice<A extends { readonly status: string }>(
+  access: A,
+  notice: string,
+): A | (A & { readonly notice: string }) {
+  return access.status === "refused" ? { ...access, notice } : access;
+}
