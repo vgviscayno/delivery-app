@@ -5,6 +5,8 @@ Three `mattpocock/skills` files under `.agents/skills/` carry local paragraphs. 
 | File | The local change | Why |
 | --- | --- | --- |
 | `implement/SKILL.md` | The seam proposal lists every conflict between ticket, parent spec, prototype and code. | Retro on #62. |
+| `implement/SKILL.md` | Before changing any file, be on the ticket's `<type>/<n>-<slug>` branch, cut from an open blocker's branch or the default branch. | The #130 session committed to `main` (#151). |
+| `implement/SKILL.md` | A PR body comes from `pr` and carries `Closes #<n>`. | Merging the #130 work left nothing to close the ticket (#151). |
 | `code-review/SKILL.md` | Step 1 reviews uncommitted work via `git add -N .` and `git diff <fixed-point>`. | `implement` reviews before it commits (retro on #63). |
 | `code-review/SKILL.md` | Speculative Generality moves from the smell baseline to the Spec brief's (b). | The Standards agent never sees the spec, so it flagged `saveAddress`, which #130 asked for, as unneeded. |
 | `ask-matt/PHASE-BOUNDARIES.md` | The session log stays a primary source after `/clear`, so `/retro <log>` runs after clearing. | Retro on #62. Upstream's `ask-matt/SKILL.md` now says most of this. |
