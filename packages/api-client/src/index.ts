@@ -40,6 +40,7 @@ export {
   type CourierClient,
   type CourierClientOptions,
   createCourierClient,
+  isAccountRefusal,
   NETWORK_FAILURE,
 } from "./client.js";
 export {

@@ -161,6 +161,32 @@ describe("AddressBook", () => {
     expect(labelsAndBadges()).toEqual(["Home", "Default"]);
   });
 
+  it("leaves a refused account to the sign-in screen instead of showing a notice", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const client = fakeClient({
+      customer_addresses: rows(homeRow, officeRow),
+      set_default_address: {
+        data: null,
+        error: {
+          message: "only an active customer may use the customer app",
+          code: "42501",
+        },
+      },
+    });
+    await render(<AddressBook client={client} />);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Make Office the default" }),
+    );
+
+    await screen.findByRole("button", {
+      name: "Make Office the default",
+      disabled: false,
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("never shows an Address's coordinates", async () => {
     const client = fakeClient({ customer_addresses: rows(homeRow, officeRow, gymRow) });
     await render(<AddressBook client={client} />);

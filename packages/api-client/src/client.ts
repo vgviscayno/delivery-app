@@ -50,6 +50,10 @@ export function wasRefused(client: CourierClient): boolean {
   return refusedClients.has(client);
 }
 
+export function isAccountRefusal(error: unknown): boolean {
+  return error instanceof ApiError && error.code === REFUSED;
+}
+
 async function isRefusalResponse(response: Response): Promise<boolean> {
   const body: unknown = await response
     .clone()

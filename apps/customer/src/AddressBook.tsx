@@ -3,6 +3,7 @@ import {
   type CourierClient,
   deleteAddress,
   fetchAddresses,
+  isAccountRefusal,
   setDefaultAddress,
 } from "@courier/api-client";
 import { useState } from "react";
@@ -23,6 +24,7 @@ export function AddressBook({ client }: { client: CourierClient }) {
     try {
       setAddresses(await attempt());
     } catch (failure) {
+      if (isAccountRefusal(failure)) return;
       setNotice(customerMessage(failure));
       const reread = await fetchAddresses(client).catch(() => null);
       if (reread) setAddresses(reread);

@@ -1,4 +1,4 @@
-import type { CourierClient } from "@courier/api-client";
+import { type CourierClient, isAccountRefusal } from "@courier/api-client";
 import { useEffect, useState } from "react";
 import { customerMessage } from "./customer-message";
 
@@ -16,10 +16,14 @@ export function useLoaded<T>(
   useEffect(() => {
     let live = true;
     void read(client)
-      .then((value): Loaded<T> => ({ state: "ready", value }))
-      .catch((error): Loaded<T> => ({ state: "error", message: customerMessage(error) }))
+      .then((value): Loaded<T> | null => ({ state: "ready", value }))
+      .catch((error): Loaded<T> | null =>
+        isAccountRefusal(error)
+          ? null
+          : { state: "error", message: customerMessage(error) },
+      )
       .then((next) => {
-        if (live) setLoaded(next);
+        if (live && next) setLoaded(next);
       });
     return () => {
       live = false;
