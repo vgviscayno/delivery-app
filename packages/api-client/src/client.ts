@@ -22,7 +22,7 @@ export function createCourierClient(
 ): CourierClient {
   const signOutWhenRefused: typeof fetch = async (input, init) => {
     const response = await fetch(input, init);
-    if (!response.ok && (await isRefusal(response))) {
+    if (!response.ok && (await isRefusalResponse(response))) {
       refusedClients.add(client);
       void client.auth.signOut({ scope: "local" });
     }
@@ -40,14 +40,17 @@ export function createCourierClient(
       },
     }),
   });
+  client.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN") refusedClients.delete(client);
+  });
   return client;
 }
 
-export function takeRefusal(client: CourierClient): boolean {
-  return refusedClients.delete(client);
+export function wasRefused(client: CourierClient): boolean {
+  return refusedClients.has(client);
 }
 
-async function isRefusal(response: Response): Promise<boolean> {
+async function isRefusalResponse(response: Response): Promise<boolean> {
   const body: unknown = await response
     .clone()
     .json()
