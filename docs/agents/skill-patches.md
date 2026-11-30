@@ -1,12 +1,12 @@
 # Skill Patches
 
-Three `mattpocock/skills` files under `.agents/skills/` carry local paragraphs. `npx skills update -p -y` rewrites a skill only when its upstream content changed, and replaces it without merging, so an update that rewrites one of these skills deletes its paragraph.
+Three `mattpocock/skills` files under `.agents/skills/` carry local paragraphs. `npx skills update -p -y` rewrites a skill only when its upstream content changed, and replaces it without merging, so an update that rewrites one of these skills drops its local changes.
 
-| File | The paragraph says | Why |
+| File | The local change | Why |
 | --- | --- | --- |
 | `implement/SKILL.md` | The seam proposal lists every conflict between ticket, parent spec, prototype and code. | Retro on #62. |
 | `code-review/SKILL.md` | Step 1 reviews uncommitted work via `git add -N .` and `git diff <fixed-point>`. | `implement` reviews before it commits (retro on #63). |
 | `code-review/SKILL.md` | Speculative Generality moves from the smell baseline to the Spec brief's (b). | The Standards agent never sees the spec, so it flagged `saveAddress`, which #130 asked for, as unneeded. |
 | `ask-matt/PHASE-BOUNDARIES.md` | The session log stays a primary source after `/clear`, so `/retro <log>` runs after clearing. | Retro on #62. Upstream's `ask-matt/SKILL.md` now says most of this. |
 
-When an update rewrites any of these skills, `git diff` the file and restore the deleted paragraph. Done when each paragraph is back, or retired (row deleted here) because upstream now says the same thing.
+When an update rewrites any of these skills, `git diff` the file and reapply each row's change: restore a deleted paragraph, or redo a move or edit. Done when each change is back, or retired (row deleted here) because upstream now says the same thing.
