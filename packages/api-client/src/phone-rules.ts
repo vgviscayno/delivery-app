@@ -7,7 +7,7 @@ import {
 import { ApiError } from "./client.js";
 
 export const INVALID_ACCOUNT_PHONE = "invalid_account_phone";
-export const INVALID_ARRIVAL_CONTACT_PHONE = "invalid_arrival_contact_phone";
+const INVALID_ARRIVAL_CONTACT_PHONE = "invalid_arrival_contact_phone";
 
 interface PhoneRule {
   readonly parse: (typed: string) => string | null;

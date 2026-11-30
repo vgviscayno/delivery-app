@@ -3,11 +3,10 @@ import {
   ApiError,
   EMAIL_CONFIRMATION_REQUIRED,
   INVALID_ACCOUNT_PHONE,
-  INVALID_ARRIVAL_CONTACT_PHONE,
   INVALID_EMAIL,
   NETWORK_FAILURE,
 } from "@courier/api-client";
-import { PHILIPPINE_MOBILE_HINT, PHILIPPINE_PHONE_HINT } from "@courier/domain";
+import { PHILIPPINE_MOBILE_HINT } from "@courier/domain";
 
 const TOO_MANY_TRIES = "Too many tries. Wait a minute, then try again.";
 export const INVALID_EMAIL_HINT = "Enter a valid email address, such as lia@example.com.";
@@ -22,7 +21,6 @@ const WORDS: Readonly<Record<string, string>> = {
   [EMAIL_CONFIRMATION_REQUIRED]: "Confirm your email, then sign in.",
   [INVALID_EMAIL]: INVALID_EMAIL_HINT,
   [INVALID_ACCOUNT_PHONE]: PHILIPPINE_MOBILE_HINT,
-  [INVALID_ARRIVAL_CONTACT_PHONE]: PHILIPPINE_PHONE_HINT,
   [ADDRESS_GONE]: "That Address is no longer saved.",
   [NETWORK_FAILURE]: "Can't reach Courier. Check your connection and try again.",
 };

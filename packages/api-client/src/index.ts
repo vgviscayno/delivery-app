@@ -79,7 +79,7 @@ export {
   fetchDrivers,
   inviteDriver,
 } from "./drivers.js";
-export { INVALID_ACCOUNT_PHONE, INVALID_ARRIVAL_CONTACT_PHONE } from "./phone-rules.js";
+export { INVALID_ACCOUNT_PHONE } from "./phone-rules.js";
 export {
   type ProductPhotoFiles,
   type ProductPhotoUrls,
