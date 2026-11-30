@@ -22,7 +22,7 @@ function fakeClient(rpc: Record<string, Result | Result[]>) {
 }
 
 function confirmEveryDelete() {
-  vi.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+  return vi.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
     buttons?.find((button) => button.text === "Delete")?.onPress?.();
   });
 }
@@ -71,6 +71,7 @@ const rows = (...data: object[]) => ({ data, error: null });
 const done = { data: null, error: null };
 const button = (name: string) => screen.getByRole("button", { name });
 const queryButton = (name: string) => screen.queryByRole("button", { name });
+const toTwoPlaces = (degrees: number) => String(Math.trunc(degrees * 100) / 100);
 const labelsAndBadges = () =>
   screen
     .getAllByText(/^(Home|Office|Gym|Default)$/)
@@ -90,7 +91,7 @@ describe("AddressBook", () => {
   });
 
   it("shows the Address the server promoted as the default once the default is deleted", async () => {
-    confirmEveryDelete();
+    const confirm = confirmEveryDelete();
     const client = fakeClient({
       customer_addresses: [
         rows(homeRow, officeRow, gymRow),
@@ -103,6 +104,11 @@ describe("AddressBook", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Delete Home" }));
 
     await waitFor(() => expect(screen.queryByText("Home")).toBeNull());
+    expect(confirm).toHaveBeenCalledWith(
+      "Delete Home?",
+      expect.any(String),
+      expect.any(Array),
+    );
     expect(client.rpc).toHaveBeenCalledWith("delete_address", { id: homeRow.id });
     expect(labelsAndBadges()).toEqual(["Office", "Default", "Gym"]);
     expect(queryButton("Make Office the default")).toBeNull();
@@ -132,7 +138,7 @@ describe("AddressBook", () => {
   });
 
   it("tells the customer a change failed and shows the list read again", async () => {
-    confirmEveryDelete();
+    const confirm = confirmEveryDelete();
     const gone = { message: `there is no Address ${officeRow.id}`, code: "P0002" };
     const client = fakeClient({
       customer_addresses: [rows(homeRow, officeRow), rows(homeRow)],
@@ -146,6 +152,11 @@ describe("AddressBook", () => {
       new ApiError("delete_address", { ...gone, code: ADDRESS_GONE }),
     );
     expect(await screen.findByRole("alert", { name: notice })).toBeTruthy();
+    expect(confirm).toHaveBeenCalledWith(
+      "Delete Office?",
+      expect.any(String),
+      expect.any(Array),
+    );
     await waitFor(() => expect(screen.queryByText("Office")).toBeNull());
     expect(labelsAndBadges()).toEqual(["Home", "Default"]);
   });
@@ -156,7 +167,7 @@ describe("AddressBook", () => {
     await screen.findByText("Gym");
 
     for (const { latitude, longitude } of [homeRow, officeRow, gymRow]) {
-      for (const coordinate of [String(latitude), String(longitude)]) {
+      for (const coordinate of [latitude, longitude].map(toTwoPlaces)) {
         expect(screen.queryAllByText(coordinate, { exact: false })).toEqual([]);
         expect(screen.queryAllByLabelText(coordinate, { exact: false })).toEqual([]);
       }
