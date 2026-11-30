@@ -161,6 +161,21 @@ describe("AddressBook", () => {
     expect(labelsAndBadges()).toEqual(["Home", "Default"]);
   });
 
+  it("loads the list again when the customer asks after it failed to load", async () => {
+    const client = fakeClient({
+      customer_addresses: [
+        { data: null, error: { message: "Network request failed" } },
+        rows(homeRow),
+      ],
+    });
+    await render(<AddressBook client={client} />);
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Home")).toBeTruthy();
+    expect(queryButton("Try again")).toBeNull();
+  });
+
   it("leaves a refused account to the sign-in screen instead of showing a notice", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const client = fakeClient({

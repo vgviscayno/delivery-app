@@ -14,7 +14,7 @@ import { formStyles } from "./form";
 import { useLoaded } from "./use-loaded";
 
 export function AddressBook({ client }: { client: CourierClient }) {
-  const [addresses, setAddresses] = useLoaded(client, fetchAddresses);
+  const [addresses, setAddresses, reload] = useLoaded(client, fetchAddresses);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string>();
 
@@ -49,7 +49,10 @@ export function AddressBook({ client }: { client: CourierClient }) {
       {addresses.state === "loading" ? (
         <Text style={formStyles.hint}>Loading your Addresses…</Text>
       ) : addresses.state === "error" ? (
-        <Text style={formStyles.notice}>{addresses.message}</Text>
+        <>
+          <Text style={formStyles.notice}>{addresses.message}</Text>
+          <Action label="Try again" disabled={false} onPress={reload} />
+        </>
       ) : addresses.value.length === 0 ? (
         <Text style={formStyles.hint}>No saved Addresses yet.</Text>
       ) : (
@@ -116,12 +119,12 @@ function AddressCard({
 
 function Action({
   label,
-  accessibilityLabel,
+  accessibilityLabel = label,
   disabled,
   onPress,
 }: {
   label: string;
-  accessibilityLabel: string;
+  accessibilityLabel?: string;
   disabled: boolean;
   onPress: () => void;
 }) {
