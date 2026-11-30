@@ -62,7 +62,7 @@ export function AddressBook({ client }: { client: CourierClient }) {
         ))
       )}
       {notice ? (
-        <Text style={formStyles.error} accessibilityRole="alert">
+        <Text style={formStyles.error} accessible accessibilityRole="alert">
           {notice}
         </Text>
       ) : null}

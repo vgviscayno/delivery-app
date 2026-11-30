@@ -1,0 +1,27 @@
+{
+  "name": "@courier/mobile-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@babel/core": "^7.29.7",
+    "@react-native/babel-preset": "~0.88.1",
+    "vitest": "^5.1.2",
+    "vitest-native": "^0.15.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
