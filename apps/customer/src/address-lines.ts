@@ -16,7 +16,7 @@ export function addressLines(address: Address): AddressLines {
   return {
     label: address.label,
     writtenAddress: address.formattedAddress ?? NO_STREET_ADDRESS,
-    unit: address.unit,
+    unit: address.unit && `Unit or floor: ${address.unit}`,
     arrivalContact: `${name} · ${formatPhilippinePhone(phone)}`,
   };
 }

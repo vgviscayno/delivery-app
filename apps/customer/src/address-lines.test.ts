@@ -7,7 +7,7 @@ const home: Address = {
   label: "Home",
   pin: { latitude: 14.5547, longitude: 121.0244 },
   formattedAddress: "12 Jupiter St, Makati",
-  unit: "Unit 4B",
+  unit: "4B",
   landmark: "Green gate",
   arrivalContact: { name: "Mila Santos", phone: "+639171234567" },
   isDefault: true,
@@ -18,7 +18,7 @@ describe("addressLines", () => {
     expect(addressLines(home)).toEqual({
       label: "Home",
       writtenAddress: "12 Jupiter St, Makati",
-      unit: "Unit 4B",
+      unit: "Unit or floor: 4B",
       arrivalContact: "Mila Santos · 0917 123 4567",
     });
   });
