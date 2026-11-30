@@ -10,6 +10,7 @@ import {
   signInAsCustomer,
   signOutAsCustomer,
   signUpAsCustomer,
+  withRefusedNotice,
 } from "@courier/api-client";
 import Mapbox from "@rnmapbox/maps";
 import { StatusBar } from "expo-status-bar";
@@ -81,7 +82,7 @@ function Session({ client }: { client: CourierClient }) {
         }),
       )
       .then((access) => {
-        if (live) setSession(withRefusedNotice(access));
+        if (live) setSession(withRefusedNotice(access, REFUSED_NOTICE));
       });
     return () => {
       live = false;
@@ -90,10 +91,12 @@ function Session({ client }: { client: CourierClient }) {
 
   useEffect(
     () =>
-      onSignedOut(client, () => {
+      onSignedOut(client, (reason) => {
         clearCart();
         setSession((current) =>
-          current.status === "customer" ? { status: "signed-out" } : current,
+          current.status === "customer"
+            ? withRefusedNotice({ status: reason }, REFUSED_NOTICE)
+            : current,
         );
       }),
     [client],
@@ -103,7 +106,7 @@ function Session({ client }: { client: CourierClient }) {
     setBusy(true);
     try {
       setTab("Shop");
-      setSession(withRefusedNotice(await attempt()));
+      setSession(withRefusedNotice(await attempt(), REFUSED_NOTICE));
     } catch (error) {
       setSession({ status: "signed-out", notice: customerMessage(error) });
     } finally {
@@ -158,10 +161,6 @@ function Session({ client }: { client: CourierClient }) {
       )}
     </Tabs>
   );
-}
-
-function withRefusedNotice(access: SessionState): SessionState {
-  return access.status === "refused" ? { ...access, notice: REFUSED_NOTICE } : access;
 }
 
 function messageOf(error: unknown): string {

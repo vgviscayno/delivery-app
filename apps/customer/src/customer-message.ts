@@ -1,4 +1,5 @@
 import {
+  ADDRESS_GONE,
   ApiError,
   EMAIL_CONFIRMATION_REQUIRED,
   INVALID_ACCOUNT_PHONE,
@@ -20,6 +21,7 @@ const WORDS: Readonly<Record<string, string>> = {
   [EMAIL_CONFIRMATION_REQUIRED]: "Confirm your email, then sign in.",
   [INVALID_EMAIL]: INVALID_EMAIL_HINT,
   [INVALID_ACCOUNT_PHONE]: PHILIPPINE_MOBILE_HINT,
+  [ADDRESS_GONE]: "That Address is no longer saved.",
   [NETWORK_FAILURE]: "Can't reach Courier. Check your connection and try again.",
 };
 

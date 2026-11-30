@@ -10,6 +10,7 @@ import {
   resumeDriverSession,
   signInAsDriver,
   signOutAsDriver,
+  withRefusedNotice,
 } from "@courier/api-client";
 import Mapbox from "@rnmapbox/maps";
 import { StatusBar } from "expo-status-bar";
@@ -92,7 +93,7 @@ function Session({
       ]);
       if (!live) return;
       setRemembered(names);
-      setSession(withRefusedNotice(access));
+      setSession(withRefusedNotice(access, REFUSED_NOTICE));
     })();
     return () => {
       live = false;
@@ -101,9 +102,11 @@ function Session({
 
   useEffect(
     () =>
-      onSignedOut(client, () =>
+      onSignedOut(client, (reason) =>
         setSession((current) =>
-          current.status === "driver" ? { status: "signed-out" } : current,
+          current.status === "driver"
+            ? withRefusedNotice({ status: reason }, REFUSED_NOTICE)
+            : current,
         ),
       ),
     [client],
@@ -121,7 +124,7 @@ function Session({
           return next;
         });
       }
-      setSession(withRefusedNotice(access));
+      setSession(withRefusedNotice(access, REFUSED_NOTICE));
     } catch (error) {
       setSession({ status: "signed-out", notice: messageOf(error) });
     } finally {
@@ -193,10 +196,6 @@ function Session({
       <ShopMap hasToken={hasMapToken} />
     </>
   );
-}
-
-function withRefusedNotice(access: SessionState): SessionState {
-  return access.status === "refused" ? { ...access, notice: REFUSED_NOTICE } : access;
 }
 
 function messageOf(error: unknown): string {

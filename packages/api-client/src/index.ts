@@ -2,7 +2,23 @@ import type { ServerClock } from "@courier/domain";
 import { toServerClock } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
 
-export { type AppStateSource, onSignedOut, refreshWhileActive } from "./app-session.js";
+export {
+  ADDRESS_GONE,
+  type Address,
+  type AddressDraft,
+  type ArrivalContact,
+  deleteAddress,
+  fetchAddresses,
+  saveAddress,
+  setDefaultAddress,
+} from "./addresses.js";
+export {
+  type AppStateSource,
+  onSignedOut,
+  refreshWhileActive,
+  type SignOutReason,
+  withRefusedNotice,
+} from "./app-session.js";
 export {
   deleteCategory,
   deleteProduct,
@@ -24,6 +40,7 @@ export {
   type CourierClient,
   type CourierClientOptions,
   createCourierClient,
+  isAccountRefusal,
   NETWORK_FAILURE,
 } from "./client.js";
 export {
@@ -40,7 +57,6 @@ export {
   type CustomerCredentials,
   type CustomerSignUp,
   EMAIL_CONFIRMATION_REQUIRED,
-  INVALID_ACCOUNT_PHONE,
   INVALID_EMAIL,
   resumeCustomerSession,
   signInAsCustomer,
@@ -65,6 +81,7 @@ export {
   fetchDrivers,
   inviteDriver,
 } from "./drivers.js";
+export { INVALID_ACCOUNT_PHONE } from "./phone-rules.js";
 export {
   type ProductPhotoFiles,
   type ProductPhotoUrls,

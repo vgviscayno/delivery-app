@@ -5,7 +5,8 @@ import {
 } from "@courier/api-client";
 import { PHILIPPINE_MOBILE_HINT, parsePhilippineMobile } from "@courier/domain";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { AddressBook } from "./AddressBook";
 import { customerMessage } from "./customer-message";
 import { formStyles, Link, PhoneField, Submit } from "./form";
 import { mobileFieldOf, typedMobile } from "./mobile-field";
@@ -53,7 +54,7 @@ export function AccountTab({
   };
 
   return (
-    <View style={formStyles.screen}>
+    <ScrollView contentContainerStyle={formStyles.screen}>
       <Text style={formStyles.heading}>Account</Text>
       <View style={formStyles.field}>
         <Text>Email</Text>
@@ -76,7 +77,8 @@ export function AccountTab({
         disabled={saving || unchanged || phone.trim() === ""}
         onPress={() => void save()}
       />
+      <AddressBook client={client} />
       <Link label={signingOut ? "Signing out…" : "Sign out"} onPress={onSignOut} />
-    </View>
+    </ScrollView>
   );
 }

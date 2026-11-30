@@ -16,6 +16,7 @@ describe("customerMessage", () => {
     ["email_confirmation_required", "Confirm your email, then sign in."],
     ["invalid_email", "Enter a valid email address, such as lia@example.com."],
     ["invalid_account_phone", "Enter your mobile number, such as 0917 123 4567."],
+    ["address_gone", "That Address is no longer saved."],
   ])("words %s for the customer", (code, words) => {
     expect(customerMessage(failed(code))).toBe(words);
   });

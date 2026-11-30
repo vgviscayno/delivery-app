@@ -1,13 +1,9 @@
-import {
-  type Database,
-  PHILIPPINE_MOBILE_HINT,
-  parsePhilippineMobile,
-} from "@courier/domain";
+import type { Database } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
+import { ACCOUNT_PHONE, toE164 } from "./phone-rules.js";
 
 export const EMAIL_CONFIRMATION_REQUIRED = "email_confirmation_required";
 export const INVALID_EMAIL = "invalid_email";
-export const INVALID_ACCOUNT_PHONE = "invalid_account_phone";
 
 const SIGN_UP = "sign_up";
 const SIGN_IN = "sign_in";
@@ -42,7 +38,7 @@ export async function signUpAsCustomer(
   client: CourierClient,
   { email, password, accountPhone }: CustomerSignUp,
 ): Promise<CustomerAccess> {
-  const phone = toE164(SIGN_UP, accountPhone);
+  const phone = toE164(SIGN_UP, accountPhone, ACCOUNT_PHONE);
 
   const { data, error } = await client.auth.signUp({
     email,
@@ -86,7 +82,7 @@ export async function updateAccountPhone(
   client: CourierClient,
   accountPhone: string,
 ): Promise<CustomerAccount> {
-  const phone = toE164(UPDATE_ACCOUNT_PHONE, accountPhone);
+  const phone = toE164(UPDATE_ACCOUNT_PHONE, accountPhone, ACCOUNT_PHONE);
 
   const { data, error } = await client.rpc(UPDATE_ACCOUNT_PHONE, { phone });
   const row = data?.[0];
@@ -122,17 +118,6 @@ async function askAsCustomer(client: CourierClient): Promise<CustomerAccess> {
   }
 
   return { status: "customer", account: toAccount(row) };
-}
-
-function toE164(operation: string, typed: string): string {
-  const phone = parsePhilippineMobile(typed);
-  if (!phone) {
-    throw new ApiError(operation, {
-      code: INVALID_ACCOUNT_PHONE,
-      message: PHILIPPINE_MOBILE_HINT,
-    });
-  }
-  return phone;
 }
 
 function toAccount(row: AccountRow): CustomerAccount {
