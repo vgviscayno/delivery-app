@@ -1,10 +1,7 @@
 import type { LatLng } from "@courier/config";
-import {
-  type Database,
-  PHILIPPINE_PHONE_HINT,
-  parsePhilippinePhone,
-} from "@courier/domain";
+import type { Database } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
+import { ARRIVAL_CONTACT_PHONE, toE164 } from "./phone-rules.js";
 
 const CUSTOMER_ADDRESSES = "customer_addresses";
 const SET_DEFAULT_ADDRESS = "set_default_address";
@@ -13,7 +10,6 @@ const SAVE_ADDRESS = "save_address";
 
 const NOT_FOUND = "P0002";
 
-export const INVALID_ARRIVAL_CONTACT_PHONE = "invalid_arrival_contact_phone";
 export const ADDRESS_GONE = "address_gone";
 
 type Functions = Database["public"]["Functions"];
@@ -62,13 +58,7 @@ export async function saveAddress(
   client: CourierClient,
   draft: AddressDraft,
 ): Promise<Address[]> {
-  const phone = parsePhilippinePhone(draft.arrivalContact.phone);
-  if (!phone) {
-    throw new ApiError(SAVE_ADDRESS, {
-      code: INVALID_ARRIVAL_CONTACT_PHONE,
-      message: PHILIPPINE_PHONE_HINT,
-    });
-  }
+  const phone = toE164(SAVE_ADDRESS, draft.arrivalContact.phone, ARRIVAL_CONTACT_PHONE);
 
   const args: NullableSaveArgs = {
     id: draft.id,

@@ -1,6 +1,6 @@
 import { type CourierClient, fetchCatalog, productPhotoUrls } from "@courier/api-client";
 import { type Product, shelfPrice } from "@courier/domain";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   FlatList,
   Image,
@@ -13,15 +13,12 @@ import {
 import { CartButton } from "./CartButton";
 import { CartScreen } from "./CartScreen";
 import { amountInCart, type Cart, type CartChange, putLine } from "./cart";
-import { customerMessage } from "./customer-message";
 import { LogoMark } from "./LogoMark";
 import { ProductSheet } from "./ProductSheet";
-import { type Shelf, shopFront } from "./shop-front";
+import { shopFront } from "./shop-front";
+import { useLoaded } from "./use-loaded";
 
-type ShopState =
-  | { readonly state: "loading" }
-  | { readonly state: "ready"; readonly shelves: readonly Shelf[] }
-  | { readonly state: "error"; readonly message: string };
+const readShelves = (client: CourierClient) => fetchCatalog(client).then(shopFront);
 
 export function ShopTab({
   client,
@@ -65,30 +62,17 @@ function CatalogGrid({
   client: CourierClient;
   onOpen: (product: Product) => void;
 }) {
-  const [view, setView] = useState<ShopState>({ state: "loading" });
+  const [view] = useLoaded(client, readShelves);
   const [categoryId, setCategoryId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void fetchCatalog(client)
-      .then((catalog): ShopState => ({ state: "ready", shelves: shopFront(catalog) }))
-      .catch((error): ShopState => ({ state: "error", message: customerMessage(error) }))
-      .then((next) => {
-        if (live) setView(next);
-      });
-    return () => {
-      live = false;
-    };
-  }, [client]);
 
   if (view.state === "loading")
     return <Text style={styles.detail}>Opening the shop…</Text>;
   if (view.state === "error") return <Text style={styles.detail}>{view.message}</Text>;
-  if (view.shelves.length === 0) {
+  if (view.value.length === 0) {
     return <Text style={styles.detail}>Nothing in the shop yet. Check back soon.</Text>;
   }
 
-  const shelf = view.shelves.find((s) => s.category.id === categoryId) ?? view.shelves[0];
+  const shelf = view.value.find((s) => s.category.id === categoryId) ?? view.value[0];
   if (!shelf) return null;
 
   return (
@@ -100,7 +84,7 @@ function CatalogGrid({
         contentContainerStyle={styles.stripContent}
         accessibilityRole="tablist"
       >
-        {view.shelves.map(({ category }) => {
+        {view.value.map(({ category }) => {
           const selected = category.id === shelf.category.id;
           return (
             <Pressable

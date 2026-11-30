@@ -9,7 +9,6 @@ export {
   type ArrivalContact,
   deleteAddress,
   fetchAddresses,
-  INVALID_ARRIVAL_CONTACT_PHONE,
   saveAddress,
   setDefaultAddress,
 } from "./addresses.js";
@@ -51,7 +50,6 @@ export {
   type CustomerCredentials,
   type CustomerSignUp,
   EMAIL_CONFIRMATION_REQUIRED,
-  INVALID_ACCOUNT_PHONE,
   INVALID_EMAIL,
   resumeCustomerSession,
   signInAsCustomer,
@@ -76,6 +74,7 @@ export {
   fetchDrivers,
   inviteDriver,
 } from "./drivers.js";
+export { INVALID_ACCOUNT_PHONE, INVALID_ARRIVAL_CONTACT_PHONE } from "./phone-rules.js";
 export {
   type ProductPhotoFiles,
   type ProductPhotoUrls,

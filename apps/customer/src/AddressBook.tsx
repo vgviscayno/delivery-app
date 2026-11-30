@@ -5,44 +5,27 @@ import {
   fetchAddresses,
   setDefaultAddress,
 } from "@courier/api-client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { addressLines } from "./address-lines";
 import { customerMessage } from "./customer-message";
 import { formStyles } from "./form";
-
-type BookState =
-  | { readonly state: "loading" }
-  | { readonly state: "ready"; readonly addresses: readonly Address[] }
-  | { readonly state: "error"; readonly message: string };
+import { useLoaded } from "./use-loaded";
 
 export function AddressBook({ client }: { client: CourierClient }) {
-  const [book, setBook] = useState<BookState>({ state: "loading" });
+  const [book, setAddresses] = useLoaded(client, fetchAddresses);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string>();
-
-  useEffect(() => {
-    let live = true;
-    void fetchAddresses(client)
-      .then((addresses): BookState => ({ state: "ready", addresses }))
-      .catch((error): BookState => ({ state: "error", message: customerMessage(error) }))
-      .then((next) => {
-        if (live) setBook(next);
-      });
-    return () => {
-      live = false;
-    };
-  }, [client]);
 
   const change = async (attempt: () => Promise<Address[]>) => {
     setNotice(undefined);
     setPending(true);
     try {
-      setBook({ state: "ready", addresses: await attempt() });
+      setAddresses(await attempt());
     } catch (failure) {
       setNotice(customerMessage(failure));
       const addresses = await fetchAddresses(client).catch(() => null);
-      if (addresses) setBook({ state: "ready", addresses });
+      if (addresses) setAddresses(addresses);
     } finally {
       setPending(false);
     }
@@ -65,10 +48,10 @@ export function AddressBook({ client }: { client: CourierClient }) {
         <Text style={formStyles.hint}>Loading your Addresses…</Text>
       ) : book.state === "error" ? (
         <Text style={formStyles.notice}>{book.message}</Text>
-      ) : book.addresses.length === 0 ? (
+      ) : book.value.length === 0 ? (
         <Text style={formStyles.hint}>No saved Addresses yet.</Text>
       ) : (
-        book.addresses.map((address) => (
+        book.value.map((address) => (
           <AddressCard
             key={address.id}
             address={address}
