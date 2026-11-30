@@ -13,7 +13,7 @@ import { formStyles } from "./form";
 import { useLoaded } from "./use-loaded";
 
 export function AddressBook({ client }: { client: CourierClient }) {
-  const [book, setAddresses] = useLoaded(client, fetchAddresses);
+  const [addresses, setAddresses] = useLoaded(client, fetchAddresses);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string>();
 
@@ -24,8 +24,8 @@ export function AddressBook({ client }: { client: CourierClient }) {
       setAddresses(await attempt());
     } catch (failure) {
       setNotice(customerMessage(failure));
-      const addresses = await fetchAddresses(client).catch(() => null);
-      if (addresses) setAddresses(addresses);
+      const reread = await fetchAddresses(client).catch(() => null);
+      if (reread) setAddresses(reread);
     } finally {
       setPending(false);
     }
@@ -44,18 +44,18 @@ export function AddressBook({ client }: { client: CourierClient }) {
   return (
     <View style={styles.book}>
       <Text style={formStyles.heading}>Addresses</Text>
-      {book.state === "loading" ? (
+      {addresses.state === "loading" ? (
         <Text style={formStyles.hint}>Loading your Addresses…</Text>
-      ) : book.state === "error" ? (
-        <Text style={formStyles.notice}>{book.message}</Text>
-      ) : book.value.length === 0 ? (
+      ) : addresses.state === "error" ? (
+        <Text style={formStyles.notice}>{addresses.message}</Text>
+      ) : addresses.value.length === 0 ? (
         <Text style={formStyles.hint}>No saved Addresses yet.</Text>
       ) : (
-        book.value.map((address) => (
+        addresses.value.map((address) => (
           <AddressCard
             key={address.id}
             address={address}
-            busy={pending}
+            pending={pending}
             onMakeDefault={() => void change(() => setDefaultAddress(client, address.id))}
             onDelete={() => confirmDelete(address)}
           />
@@ -72,12 +72,12 @@ export function AddressBook({ client }: { client: CourierClient }) {
 
 function AddressCard({
   address,
-  busy,
+  pending,
   onMakeDefault,
   onDelete,
 }: {
   address: Address;
-  busy: boolean;
+  pending: boolean;
   onMakeDefault: () => void;
   onDelete: () => void;
 }) {
@@ -96,15 +96,15 @@ function AddressCard({
         {address.isDefault ? null : (
           <Action
             label="Make default"
-            hint={`Make ${lines.label} the default`}
-            disabled={busy}
+            accessibilityLabel={`Make ${lines.label} the default`}
+            disabled={pending}
             onPress={onMakeDefault}
           />
         )}
         <Action
           label="Delete"
-          hint={`Delete ${lines.label}`}
-          disabled={busy}
+          accessibilityLabel={`Delete ${lines.label}`}
+          disabled={pending}
           onPress={onDelete}
         />
       </View>
@@ -114,19 +114,19 @@ function AddressCard({
 
 function Action({
   label,
-  hint,
+  accessibilityLabel,
   disabled,
   onPress,
 }: {
   label: string;
-  hint: string;
+  accessibilityLabel: string;
   disabled: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={hint}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
