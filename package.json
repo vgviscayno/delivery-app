@@ -21,6 +21,7 @@
     "verify": "biome check . && pnpm comments && pnpm comments:test && knip && turbo run build typecheck test",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:affected": "turbo run test:affected",
     "test:db": "turbo run test:db",
     "db:start": "pnpm --filter @courier/db start",
     "db:reset": "pnpm --filter @courier/db reset",
