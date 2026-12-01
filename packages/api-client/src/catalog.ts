@@ -7,6 +7,7 @@ import {
   toProduct,
 } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
+import { required } from "./required.js";
 
 const CATALOG_PRODUCTS = "catalog_products";
 const CATALOG_CATEGORIES = "catalog_categories";
@@ -23,10 +24,6 @@ const SET_CATEGORY_PRODUCTS = "set_category_products";
 
 type Functions = Database["public"]["Functions"];
 type Args<Name extends keyof Functions> = Functions[Name]["Args"];
-
-type NullableArgs<Name extends keyof Functions> = {
-  [K in keyof Args<Name>]: Args<Name>[K] | null;
-};
 
 export async function fetchCatalog(client: CourierClient): Promise<Catalog> {
   const [products, categories, memberships] = await Promise.all([
@@ -72,7 +69,7 @@ export async function saveProduct(
   edits: ProductEdits,
 ): Promise<string> {
   const { price } = edits;
-  const args: NullableArgs<typeof SAVE_PRODUCT> = {
+  const { data, error } = await client.rpc(SAVE_PRODUCT, {
     id,
     name: edits.name,
     description: edits.description,
@@ -82,14 +79,9 @@ export async function saveProduct(
     price_per_kg_centavos: price.type === "per_weight" ? price.pricePerKgCentavos : null,
     weight_step_grams: price.type === "per_weight" ? price.weightStepGrams : null,
     tolerance_grams: price.type === "per_weight" ? price.toleranceGrams : null,
-  };
-
-  const { data, error } = await client.rpc(
-    SAVE_PRODUCT,
-    args as Args<typeof SAVE_PRODUCT>,
-  );
+  });
   if (error) throw new ApiError(SAVE_PRODUCT, error);
-  return data;
+  return required(SAVE_PRODUCT, data, "the saved id");
 }
 
 export async function setProductAvailable(
@@ -109,13 +101,9 @@ export async function saveCategory(
   id: string | null,
   name: string,
 ): Promise<string> {
-  const args: NullableArgs<typeof SAVE_CATEGORY> = { id, name };
-  const { data, error } = await client.rpc(
-    SAVE_CATEGORY,
-    args as Args<typeof SAVE_CATEGORY>,
-  );
+  const { data, error } = await client.rpc(SAVE_CATEGORY, { id, name });
   if (error) throw new ApiError(SAVE_CATEGORY, error);
-  return data;
+  return required(SAVE_CATEGORY, data, "the saved id");
 }
 
 export async function reorderCategories(

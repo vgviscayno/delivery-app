@@ -2,6 +2,7 @@ import type { LatLng } from "@courier/config";
 import type { Database } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
 import { ARRIVAL_CONTACT_PHONE, toE164 } from "./phone-rules.js";
+import { required } from "./required.js";
 
 const CUSTOMER_ADDRESSES = "customer_addresses";
 const SET_DEFAULT_ADDRESS = "set_default_address";
@@ -12,20 +13,8 @@ const NOT_FOUND = "P0002";
 
 export const ADDRESS_GONE = "address_gone";
 
-type Functions = Database["public"]["Functions"];
-type SaveArgs = Functions[typeof SAVE_ADDRESS]["Args"];
-type NullableSaveArgs = { [K in keyof SaveArgs]: SaveArgs[K] | null };
-
-type GeneratedRow = Functions[typeof CUSTOMER_ADDRESSES]["Returns"][number];
-
-type CustomerAddressRow = Omit<
-  GeneratedRow,
-  "formatted_address" | "unit" | "landmark"
-> & {
-  readonly formatted_address: string | null;
-  readonly unit: string | null;
-  readonly landmark: string | null;
-};
+type CustomerAddressRow =
+  Database["public"]["Functions"][typeof CUSTOMER_ADDRESSES]["Returns"][number];
 
 export interface ArrivalContact {
   readonly name: string;
@@ -51,7 +40,7 @@ export async function fetchAddresses(client: CourierClient): Promise<Address[]> 
   const { data, error } = await client.rpc(CUSTOMER_ADDRESSES);
   if (error) throw new ApiError(CUSTOMER_ADDRESSES, error);
 
-  return ((data ?? []) as CustomerAddressRow[]).map(toAddress);
+  return (data ?? []).map(toAddress);
 }
 
 export async function saveAddress(
@@ -60,7 +49,7 @@ export async function saveAddress(
 ): Promise<Address[]> {
   const phone = toE164(SAVE_ADDRESS, draft.arrivalContact.phone, ARRIVAL_CONTACT_PHONE);
 
-  const args: NullableSaveArgs = {
+  const change = client.rpc(SAVE_ADDRESS, {
     id: draft.id,
     label: draft.label,
     latitude: draft.pin.latitude,
@@ -70,8 +59,8 @@ export async function saveAddress(
     landmark: draft.landmark,
     arrival_contact_name: draft.arrivalContact.name,
     arrival_contact_phone: phone,
-  };
-  return changeThenRead(client, SAVE_ADDRESS, client.rpc(SAVE_ADDRESS, args as SaveArgs));
+  });
+  return changeThenRead(client, SAVE_ADDRESS, change);
 }
 
 export async function setDefaultAddress(
@@ -108,14 +97,23 @@ async function changeThenRead(
 }
 
 function toAddress(row: CustomerAddressRow): Address {
+  const id = required(CUSTOMER_ADDRESSES, row.id, "an Address's id");
+  const field = <T>(value: T | null, what: string) =>
+    required(CUSTOMER_ADDRESSES, value, `${what} of Address ${id}`);
   return {
-    id: row.id,
-    label: row.label,
-    pin: { latitude: row.latitude, longitude: row.longitude },
+    id,
+    label: field(row.label, "the label"),
+    pin: {
+      latitude: field(row.latitude, "the latitude"),
+      longitude: field(row.longitude, "the longitude"),
+    },
     formattedAddress: row.formatted_address,
     unit: row.unit,
     landmark: row.landmark,
-    arrivalContact: { name: row.arrival_contact_name, phone: row.arrival_contact_phone },
-    isDefault: row.is_default,
+    arrivalContact: {
+      name: field(row.arrival_contact_name, "the Arrival contact's name"),
+      phone: field(row.arrival_contact_phone, "the Arrival contact's phone"),
+    },
+    isDefault: field(row.is_default, "the default flag"),
   };
 }

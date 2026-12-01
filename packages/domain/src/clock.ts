@@ -1,5 +1,5 @@
 import { TIME_ZONE } from "@courier/config";
-import type { Database } from "./generated/database.types.js";
+import type { Database } from "./database.js";
 
 type ServerClockRow = Database["public"]["Functions"]["server_clock"]["Returns"][number];
 
@@ -18,23 +18,28 @@ export class ServerClockError extends Error {
 }
 
 export function toServerClock(row: ServerClockRow): ServerClock {
-  if (row.time_zone !== TIME_ZONE) {
+  const timeZone = required(row.time_zone, "its time zone");
+  if (timeZone !== TIME_ZONE) {
     throw new ServerClockError(
-      `The server reports its time zone as ${row.time_zone}, not ${TIME_ZONE}.`,
+      `The server reports its time zone as ${timeZone}, not ${TIME_ZONE}.`,
     );
   }
 
-  const instant = new Date(row.instant);
+  const reported = required(row.instant, "the instant");
+  const instant = new Date(reported);
   if (Number.isNaN(instant.getTime())) {
-    throw new ServerClockError(
-      `The server reported an unreadable instant: ${row.instant}`,
-    );
+    throw new ServerClockError(`The server reported an unreadable instant: ${reported}`);
   }
 
   return {
     instant,
-    localTime: row.local_time,
-    localDate: row.local_date,
-    timeZone: row.time_zone,
+    localTime: required(row.local_time, "the local time"),
+    localDate: required(row.local_date, "the local date"),
+    timeZone,
   };
+}
+
+function required<T>(value: T | null, what: string): T {
+  if (value === null) throw new ServerClockError(`The server sent no value for ${what}.`);
+  return value;
 }

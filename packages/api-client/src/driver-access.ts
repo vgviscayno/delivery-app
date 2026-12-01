@@ -1,5 +1,6 @@
 import type { Database } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
+import { type RpcName, required } from "./required.js";
 
 const SIGN_IN = "sign_in";
 const ACCEPT_INVITE = "accept_invite";
@@ -90,21 +91,30 @@ async function askAsDriver(
     return { status: "refused" };
   }
 
-  const row = data?.[0];
-  if (error || !row) {
+  try {
+    const row = data?.[0];
+    if (error || !row) {
+      throw new ApiError(
+        operation,
+        error ?? { message: "the server returned no driver" },
+      );
+    }
+    return { status: "driver", driver: toDriver(operation, row) };
+  } catch (failure) {
     await client.auth.signOut({ scope: "local" });
-    throw new ApiError(operation, error ?? { message: "the server returned no driver" });
+    throw failure;
   }
-
-  return { status: "driver", driver: toDriver(row) };
 }
 
-function toDriver(row: DriverRow): Driver {
+function toDriver(operation: RpcName, row: DriverRow): Driver {
+  const id = required(operation, row.id, "a driver's id");
+  const field = <T>(value: T | null, what: string) =>
+    required(operation, value, `${what} of driver ${id}`);
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    onDuty: row.on_duty,
+    id,
+    email: field(row.email, "the email"),
+    name: field(row.name, "the name"),
+    onDuty: field(row.on_duty, "the On duty state"),
     onDutyChangedAt: row.on_duty_changed_at,
   };
 }

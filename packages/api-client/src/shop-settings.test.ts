@@ -1,3 +1,4 @@
+import { ShopSettingsError } from "@courier/domain";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type CourierClient } from "./client.js";
 import {
@@ -96,6 +97,18 @@ describe("fetchShopSettings", () => {
     });
 
     await expect(fetchShopSettings(client)).rejects.toThrow(/no shop settings/);
+  });
+
+  it("refuses a day of the Ordering window the server sent without its hours", async () => {
+    const { client } = fakeClient({
+      rpc: {
+        shop_settings: ok([settingsRow]),
+        ordering_window: ok([{ weekday: 1, opens_at: null, closes_at: "16:00:00" }]),
+        shop_closures: ok([]),
+      },
+    });
+
+    await expect(fetchShopSettings(client)).rejects.toThrow(ShopSettingsError);
   });
 });
 

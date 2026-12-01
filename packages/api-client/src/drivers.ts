@@ -1,4 +1,5 @@
 import { ApiError, type CourierClient } from "./client.js";
+import { required } from "./required.js";
 
 const DISPATCHER_DRIVERS = "dispatcher_drivers";
 const DEACTIVATE_DRIVER = "deactivate_driver";
@@ -23,15 +24,20 @@ export async function fetchDrivers(client: CourierClient): Promise<DispatcherDri
   const { data, error } = await client.rpc(DISPATCHER_DRIVERS);
   if (error) throw new ApiError(DISPATCHER_DRIVERS, error);
 
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    active: row.active,
-    deactivatedAt: row.deactivated_at,
-    onDuty: row.on_duty,
-    onDutyChangedAt: row.on_duty_changed_at,
-  }));
+  return (data ?? []).map((row) => {
+    const id = required(DISPATCHER_DRIVERS, row.id, "a driver's id");
+    const field = <T>(value: T | null, what: string) =>
+      required(DISPATCHER_DRIVERS, value, `${what} of driver ${id}`);
+    return {
+      id,
+      email: field(row.email, "the email"),
+      name: field(row.name, "the name"),
+      active: field(row.active, "the active flag"),
+      deactivatedAt: row.deactivated_at,
+      onDuty: field(row.on_duty, "the On duty state"),
+      onDutyChangedAt: row.on_duty_changed_at,
+    };
+  });
 }
 
 export async function inviteDriver(

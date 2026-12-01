@@ -29,12 +29,8 @@ const QR_PH_IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-type Args<Name extends keyof Database["public"]["Functions"]> =
-  Database["public"]["Functions"][Name]["Args"];
-
-type NullableArgs<Name extends keyof Database["public"]["Functions"]> = {
-  [K in keyof Args<Name>]: Args<Name>[K] | null;
-};
+type Functions = Database["public"]["Functions"];
+type Args<Name extends keyof Functions> = Functions[Name]["Args"];
 
 export async function fetchShopSettings(client: CourierClient): Promise<ShopSettings> {
   const [settings, orderingWindow, closures] = await Promise.all([
@@ -61,7 +57,7 @@ export async function saveShopSettings(
   client: CourierClient,
   edits: ShopSettingsEdits,
 ): Promise<void> {
-  const args: NullableArgs<typeof UPDATE_SHOP_SETTINGS> = {
+  await callWrite(client, UPDATE_SHOP_SETTINGS, {
     same_day_cutoff_buffer_minutes: edits.sameDayCutoffBufferMinutes,
     delivery_radius_meters: edits.deliveryRadiusMeters,
     delivery_fee_centavos: edits.deliveryFeeCentavos,
@@ -69,8 +65,7 @@ export async function saveShopSettings(
     end_of_day: edits.endOfDay,
     dark_threshold_minutes: edits.darkThresholdMinutes,
     time_confirmation_cutoff: edits.timeConfirmationCutoff,
-  };
-  await callWrite(client, UPDATE_SHOP_SETTINGS, args);
+  });
 }
 
 export async function setOrderingDay(
@@ -78,12 +73,11 @@ export async function setOrderingDay(
   weekday: number,
   hours: Pick<OrderingDay, "opensAt" | "closesAt"> | null,
 ): Promise<void> {
-  const args: NullableArgs<typeof SET_ORDERING_DAY> = {
+  await callWrite(client, SET_ORDERING_DAY, {
     weekday,
     opens_at: hours?.opensAt ?? null,
     closes_at: hours?.closesAt ?? null,
-  };
-  await callWrite(client, SET_ORDERING_DAY, args);
+  });
 }
 
 export async function addShopClosure(
@@ -91,8 +85,7 @@ export async function addShopClosure(
   closedOn: string,
   note: string | null,
 ): Promise<void> {
-  const args: NullableArgs<typeof ADD_SHOP_CLOSURE> = { closed_on: closedOn, note };
-  await callWrite(client, ADD_SHOP_CLOSURE, args);
+  await callWrite(client, ADD_SHOP_CLOSURE, { closed_on: closedOn, note });
 }
 
 export async function removeShopClosure(
@@ -143,11 +136,11 @@ export async function signShopImage(
   return data.signedUrl;
 }
 
-async function callWrite<Name extends keyof Database["public"]["Functions"]>(
+async function callWrite<Name extends keyof Functions>(
   client: CourierClient,
   name: Name,
-  args: NullableArgs<Name>,
+  args: Args<Name>,
 ): Promise<void> {
-  const { error } = await client.rpc(name, args as Args<Name>);
+  const { error } = await client.rpc(name, args);
   if (error) throw new ApiError(name, error);
 }
