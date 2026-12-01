@@ -4,7 +4,7 @@
 //   node scripts/check.mjs matrix   -- the role x resource matrix covers every reachable object
 //   node scripts/check.mjs schemas  -- the harness and PostgREST agree on what is exposed
 //   node scripts/check.mjs plpgsql  -- every PL/pgSQL body compiles (plpgsql_check)
-//   node scripts/check.mjs schemas rls matrix plpgsql  -- all four, stopping at the first failure
+//   node scripts/check.mjs schemas rls matrix plpgsql guards  -- all five, stopping at the first failure
 //
 // The first two read the checks out of the database itself (see the security harness
 // migration), so CI and `supabase test db` can never drift apart. The third is the one
@@ -79,9 +79,19 @@ const checks = {
       `that statement ran.`,
     success: "PL/pgSQL: every function body in our schemas compiles.",
   },
+
+  guards: {
+    run: (client) =>
+      rowsOf(client, "select function_name from app.unapproved_privilege_mentions()"),
+    failure: (count) =>
+      `${count} function(s) outside app.identity_guards() raise insufficient_privilege ` +
+      `(42501). Every client signs out on that code (ADR 0015), so a per-action denial ` +
+      `needs a different error code.`,
+    success: "Identity guards: only app.identity_guards() raise insufficient_privilege.",
+  },
 };
 
-// Several at once, in the order given: `node scripts/check.mjs schemas rls matrix plpgsql`
+// Several at once, in the order given: `node scripts/check.mjs schemas rls matrix plpgsql guards`
 // is the whole set, which is how CI and the production workflow run them.
 const names = process.argv.slice(2);
 const unknown = names.filter((name) => !checks[name]);

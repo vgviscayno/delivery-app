@@ -16,7 +16,8 @@
     "lint:matrix": "node scripts/check.mjs matrix",
     "lint:schemas": "node scripts/check.mjs schemas",
     "lint:plpgsql": "node scripts/check.mjs plpgsql",
-    "lint:gates": "node scripts/check.mjs schemas rls matrix plpgsql",
+    "lint:guards": "node scripts/check.mjs guards",
+    "lint:gates": "node scripts/check.mjs schemas rls matrix plpgsql guards",
     "test:db": "node scripts/test-db.mjs"
   },
   "devDependencies": {
