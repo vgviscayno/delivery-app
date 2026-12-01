@@ -44,7 +44,7 @@ function fakeClient({
   return { client: { auth, rpc: call } as unknown as CourierClient, auth, rpc: call };
 }
 
-const accountRow = (account_phone: string) => ({
+const accountRow = (account_phone: string | null) => ({
   data: [{ id: CUSTOMER_ID, email: "lia@example.com", account_phone }],
   error: null,
 });
@@ -153,6 +153,15 @@ describe("signInAsCustomer", () => {
     await expect(signInAsCustomer(client, credentials)).resolves.toEqual({
       status: "refused",
     });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("refuses an Account the server sent without its Account phone, and leaves no session behind", async () => {
+    const { client, auth } = fakeClient({ rpc: { customer_account: accountRow(null) } });
+
+    await expect(signInAsCustomer(client, credentials)).rejects.toThrow(
+      `customer_account failed: the server sent no value for the Account phone of Account ${CUSTOMER_ID}`,
+    );
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 

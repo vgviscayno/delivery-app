@@ -52,6 +52,29 @@ describe("fetchDrivers", () => {
     ]);
     expect(rpc).toHaveBeenCalledWith("dispatcher_drivers");
   });
+
+  it("refuses a driver the server sent without a name, naming the read", async () => {
+    const { client } = fakeClient({
+      rpc: {
+        data: [
+          {
+            id: ANA,
+            email: "ana@shop.ph",
+            name: null,
+            active: true,
+            deactivated_at: null,
+            on_duty: false,
+            on_duty_changed_at: null,
+          },
+        ],
+        error: null,
+      },
+    });
+
+    await expect(fetchDrivers(client)).rejects.toThrow(
+      `dispatcher_drivers failed: the server sent no value for the name of driver ${ANA}`,
+    );
+  });
 });
 
 describe("inviteDriver", () => {

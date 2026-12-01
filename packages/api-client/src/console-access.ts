@@ -1,4 +1,5 @@
 import { ApiError, type CourierClient } from "./client.js";
+import { required } from "./required.js";
 
 const SIGN_IN = "sign_in";
 const CONSOLE_PROFILE = "console_profile";
@@ -51,14 +52,19 @@ async function askWhoSignedIn(client: CourierClient): Promise<ConsoleAccess> {
     return { status: "refused" };
   }
 
-  const row = data?.[0];
-  if (error || !row) {
+  try {
+    const row = data?.[0];
+    if (error || !row) {
+      throw new ApiError(
+        CONSOLE_PROFILE,
+        error ?? { message: "the server returned no profile" },
+      );
+    }
+    const id = required(CONSOLE_PROFILE, row.id, "a dispatcher's id");
+    const email = required(CONSOLE_PROFILE, row.email, `the email of dispatcher ${id}`);
+    return { status: "dispatcher", dispatcher: { id, email } };
+  } catch (failure) {
     await signOutOfConsole(client);
-    throw new ApiError(
-      CONSOLE_PROFILE,
-      error ?? { message: "the server returned no profile" },
-    );
+    throw failure;
   }
-
-  return { status: "dispatcher", dispatcher: { id: row.id, email: row.email } };
 }

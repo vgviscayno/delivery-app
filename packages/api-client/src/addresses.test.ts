@@ -93,6 +93,16 @@ describe("fetchAddresses", () => {
     await expect(fetchAddresses(client)).resolves.toEqual([]);
   });
 
+  it("refuses an Address the server sent without its label, naming the read", async () => {
+    const { client } = fakeClient({
+      customer_addresses: rows(homeRow, { ...officeRow, label: null }),
+    });
+
+    await expect(fetchAddresses(client)).rejects.toThrow(
+      `customer_addresses failed: the server sent no value for the label of Address ${OFFICE_ID}`,
+    );
+  });
+
   it("passes on what the server refused", async () => {
     const { client } = fakeClient({ customer_addresses: refusal });
 

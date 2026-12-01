@@ -1,6 +1,7 @@
 import type { Database } from "@courier/domain";
 import { ApiError, type CourierClient } from "./client.js";
 import { ACCOUNT_PHONE, toE164 } from "./phone-rules.js";
+import { type RpcName, required } from "./required.js";
 
 export const EMAIL_CONFIRMATION_REQUIRED = "email_confirmation_required";
 export const INVALID_EMAIL = "invalid_email";
@@ -92,7 +93,7 @@ export async function updateAccountPhone(
       error ?? { message: "the server returned no Account" },
     );
   }
-  return toAccount(row);
+  return toAccount(UPDATE_ACCOUNT_PHONE, row);
 }
 
 export async function signOutAsCustomer(client: CourierClient): Promise<void> {
@@ -108,18 +109,30 @@ async function askAsCustomer(client: CourierClient): Promise<CustomerAccess> {
     return { status: "refused" };
   }
 
-  const row = data?.[0];
-  if (error || !row) {
+  try {
+    const row = data?.[0];
+    if (error || !row) {
+      throw new ApiError(
+        CUSTOMER_ACCOUNT,
+        error ?? { message: "the server returned no Account" },
+      );
+    }
+    return { status: "customer", account: toAccount(CUSTOMER_ACCOUNT, row) };
+  } catch (failure) {
     await client.auth.signOut({ scope: "local" });
-    throw new ApiError(
-      CUSTOMER_ACCOUNT,
-      error ?? { message: "the server returned no Account" },
-    );
+    throw failure;
   }
-
-  return { status: "customer", account: toAccount(row) };
 }
 
-function toAccount(row: AccountRow): CustomerAccount {
-  return { id: row.id, email: row.email, accountPhone: row.account_phone };
+function toAccount(operation: RpcName, row: AccountRow): CustomerAccount {
+  const id = required(operation, row.id, "an Account's id");
+  return {
+    id,
+    email: required(operation, row.email, `the email of Account ${id}`),
+    accountPhone: required(
+      operation,
+      row.account_phone,
+      `the Account phone of Account ${id}`,
+    ),
+  };
 }

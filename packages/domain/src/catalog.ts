@@ -1,4 +1,4 @@
-import type { Database } from "./generated/database.types.js";
+import type { Database } from "./database.js";
 
 type Views = Database["public"]["Views"];
 type ProductRow = Views["catalog_products"]["Row"];

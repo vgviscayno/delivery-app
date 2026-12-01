@@ -1,4 +1,4 @@
-import type { Database } from "./generated/database.types.js";
+import type { Database } from "./database.js";
 
 type Functions = Database["public"]["Functions"];
 type SettingsRow = Functions["shop_settings"]["Returns"][number];
@@ -41,12 +41,10 @@ export class ShopSettingsError extends Error {
   }
 }
 
-type Nullable<T> = { [K in keyof T]: T[K] | null };
-
 export function toShopSettings(
-  row: Nullable<SettingsRow>,
+  row: SettingsRow,
   orderingWindow: readonly OrderingDayRow[],
-  closures: readonly Nullable<ClosureRow>[],
+  closures: readonly ClosureRow[],
 ): ShopSettings {
   return {
     sameDayCutoffBufferMinutes: required(row.same_day_cutoff_buffer_minutes),
@@ -61,9 +59,9 @@ export function toShopSettings(
         ? null
         : toShopTime(row.time_confirmation_cutoff),
     orderingWindow: orderingWindow.map((day) => ({
-      weekday: day.weekday,
-      opensAt: toShopTime(day.opens_at),
-      closesAt: toShopTime(day.closes_at),
+      weekday: required(day.weekday),
+      opensAt: toShopTime(required(day.opens_at)),
+      closesAt: toShopTime(required(day.closes_at)),
     })),
     closures: closures.map((closure) => ({
       closedOn: required(closure.closed_on),

@@ -21,6 +21,10 @@ describe("toServerClock", () => {
     expect(() => toServerClock({ ...row, time_zone: "UTC" })).toThrow(ServerClockError);
   });
 
+  it("refuses a reading the server sent without its local date", () => {
+    expect(() => toServerClock({ ...row, local_date: null })).toThrow(ServerClockError);
+  });
+
   it("refuses an unreadable instant", () => {
     expect(() => toServerClock({ ...row, instant: "not a time" })).toThrow(
       ServerClockError,

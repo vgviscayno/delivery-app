@@ -15,9 +15,10 @@ export {
 } from "./catalog.js";
 export type { ServerClock } from "./clock.js";
 export { ServerClockError, toServerClock } from "./clock.js";
+export type { Database } from "./database.js";
 export type { DutyState } from "./duty.js";
 export { describeDuty } from "./duty.js";
-export type { Database, Json } from "./generated/database.types.js";
+export type { Json } from "./generated/database.types.js";
 export {
   formatPhilippinePhone,
   PHILIPPINE_MOBILE_HINT,

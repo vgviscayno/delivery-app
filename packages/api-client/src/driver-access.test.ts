@@ -78,6 +78,16 @@ describe("signInAsDriver", () => {
     });
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
+
+  it("refuses a driver the server sent without a name, and leaves no session behind", async () => {
+    const nameless = { data: [{ ...onDuty.data[0], name: null }], error: null };
+    const { client, auth } = fakeClient({ rpc: { go_on_duty: nameless } });
+
+    await expect(signInAsDriver(client, credentials)).rejects.toThrow(
+      `go_on_duty failed: the server sent no value for the name of driver ${DRIVER_ID}`,
+    );
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
 });
 
 describe("signInAsDriver, deactivated", () => {

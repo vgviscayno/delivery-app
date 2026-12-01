@@ -71,6 +71,17 @@ describe("signInToConsole", () => {
     await expect(signInToConsole(client, credentials)).rejects.toThrow(/console_profile/);
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
+
+  it("drops the session when the server sends the dispatcher without an email", async () => {
+    const { client, auth } = fakeClient({
+      profile: { data: [{ id: DISPATCHER_ID, email: null }], error: null },
+    });
+
+    await expect(signInToConsole(client, credentials)).rejects.toThrow(
+      `console_profile failed: the server sent no value for the email of dispatcher ${DISPATCHER_ID}`,
+    );
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
 });
 
 describe("resumeConsoleSession", () => {

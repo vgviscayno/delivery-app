@@ -237,6 +237,33 @@ describe("saveProduct", () => {
   });
 });
 
+describe("a save the server answers with no id", () => {
+  it.each([
+    [
+      "saveProduct",
+      (client: CourierClient) =>
+        saveProduct(client, null, {
+          name: "Tocino",
+          description: null,
+          photoPath: null,
+          price: { type: "per_unit", unitPriceCentavos: 16500 },
+        }),
+      "save_product",
+    ],
+    [
+      "saveCategory",
+      (client: CourierClient) => saveCategory(client, null, "Pork"),
+      "save_category",
+    ],
+  ])("%s refuses it, naming the write", async (_, save, name) => {
+    const { client } = fakeClient({ rpc: { [name]: ok(null) } });
+
+    await expect(save(client)).rejects.toThrow(
+      `${name} failed: the server sent no value for the saved id`,
+    );
+  });
+});
+
 describe("the catalog's other writes", () => {
   it.each([
     [
@@ -270,7 +297,7 @@ describe("the catalog's other writes", () => {
       { category_id: "c-beef", product_ids: ["p-ribeye"] },
     ],
   ])("%s calls %s", async (_, write, name, args) => {
-    const { client, rpc } = fakeClient();
+    const { client, rpc } = fakeClient({ rpc: { save_category: ok("c-pork") } });
 
     await write(client);
 
