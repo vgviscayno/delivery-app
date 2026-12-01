@@ -9,6 +9,7 @@
     "native": "expo prebuild --platform android",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "test:affected": "vitest run --since-last-run",
     "eas-build-post-install": "turbo run build --filter=@courier/customer^..."
   },
   "dependencies": {

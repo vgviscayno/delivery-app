@@ -12,6 +12,9 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:affected": {
+      "cache": false
+    },
     "test:db": {
       "cache": false,
       "persistent": false
