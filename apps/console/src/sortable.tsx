@@ -8,8 +8,10 @@ interface Row {
 }
 
 function nameOf(entity: { id: unknown; data?: unknown } | null | undefined): string {
-  const data = entity?.data as Partial<Row> | undefined;
-  return data?.name ?? String(entity?.id ?? "");
+  const data = entity?.data;
+  const name =
+    typeof data === "object" && data !== null && "name" in data ? data.name : undefined;
+  return typeof name === "string" ? name : String(entity?.id ?? "");
 }
 
 type Announcements = NonNullable<

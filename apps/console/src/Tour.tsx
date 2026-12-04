@@ -81,7 +81,7 @@ export function ShowMeAround({
     if (!open) return;
     menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     const outside = (event: PointerEvent) => {
-      const target = event.target as Node;
+      const target = event.target instanceof Node ? event.target : null;
       if (!menu.current?.contains(target) && !button.current?.contains(target)) {
         setOpen(false);
       }
@@ -104,7 +104,8 @@ export function ShowMeAround({
     const items = [
       ...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []),
     ];
-    const at = items.indexOf(document.activeElement as HTMLElement);
+    const focused = document.activeElement;
+    const at = focused instanceof HTMLElement ? items.indexOf(focused) : -1;
     const move: Record<string, number> = {
       ArrowDown: at + 1,
       ArrowUp: at - 1,

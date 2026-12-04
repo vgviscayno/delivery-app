@@ -5,7 +5,12 @@ import {
   type ProductFormMessages,
   readProductForm,
 } from "./product-form.js";
-import type { ProductFilters, ProductsSort, SortColumn } from "./products-search.js";
+import {
+  type ProductFilters,
+  type ProductsSort,
+  parseSort,
+  type SortColumn,
+} from "./products-search.js";
 
 export interface RowValues {
   readonly name: string;
@@ -57,12 +62,18 @@ export interface DraftRow {
   readonly values: RowValues;
 }
 
+type SavedRow = DraftRow & { readonly saved: RowValues };
+
 export interface Draft {
   readonly rows: readonly DraftRow[];
   readonly added: number;
 }
 
 const BLANK_ROW: RowValues = valuesFromForm(formFromProduct(null), true, []);
+
+export function isGridField(value: string): value is GridField {
+  return Object.hasOwn(BLANK_ROW, value);
+}
 
 export function draftFromCatalog(catalog: Catalog): Draft {
   return {
@@ -161,10 +172,14 @@ const CELL: Record<keyof ProductForm, GridField> = {
   toleranceGrams: "tolerance",
 };
 
+function isFormField(key: string): key is keyof ProductForm {
+  return Object.hasOwn(CELL, key);
+}
+
 function onCells(messages: ProductFormMessages): CellMessages {
   const cells: CellMessages = {};
   for (const [field, message] of Object.entries(messages)) {
-    cells[CELL[field as keyof ProductForm]] = message;
+    if (isFormField(field)) cells[CELL[field]] = message;
   }
   return cells;
 }
@@ -233,13 +248,13 @@ export function sortRows(
   rows: readonly DraftRow[],
   sort: ProductsSort | undefined,
 ): DraftRow[] {
-  if (sort === undefined) return [...rows];
-  const desc = sort.startsWith("-");
-  const column = (desc ? sort.slice(1) : sort) as SortColumn;
-  const saved = rows.filter((row) => row.saved !== null);
+  const order = sort === undefined ? undefined : parseSort(sort);
+  if (order === undefined) return [...rows];
+  const { column, desc } = order;
+  const saved = rows.filter((row): row is SavedRow => row.saved !== null);
   const unsaved = rows.filter((row) => row.saved === null);
-  const order = (row: DraftRow) => SORT_KEY[column](row.saved as RowValues);
-  saved.sort((a, b) => compareKeys(order(a), order(b), desc));
+  const keyOf = (row: SavedRow) => SORT_KEY[column](row.saved);
+  saved.sort((a, b) => compareKeys(keyOf(a), keyOf(b), desc));
   return [...saved, ...unsaved];
 }
 
@@ -339,9 +354,9 @@ function mapRows(
 export function changedFields(row: DraftRow): GridField[] {
   const { values } = row;
   const saved = row.saved ?? BLANK_ROW;
-  return (Object.keys(values) as GridField[]).filter(
-    (field) => hasCell(values, field) && !sameValue(values[field], saved[field]),
-  );
+  return Object.keys(values)
+    .filter(isGridField)
+    .filter((field) => hasCell(values, field) && !sameValue(values[field], saved[field]));
 }
 
 export function isDirty(draft: Draft): boolean {

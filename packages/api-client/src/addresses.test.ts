@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import {
   deleteAddress,
@@ -23,7 +24,7 @@ function fakeClient(rpc: Record<string, Result | Result[]>) {
       result ?? { data: null, error: { message: `no fake for ${name}` } },
     );
   });
-  return { client: { rpc: call } as unknown as CourierClient, rpc: call };
+  return { client: fromPartial<CourierClient>({ rpc: call }), rpc: call };
 }
 
 const homeRow = {

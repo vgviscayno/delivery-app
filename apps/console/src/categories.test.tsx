@@ -7,6 +7,7 @@ import {
 import type { Catalog } from "@courier/domain";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createConsoleRouter } from "./router.js";
 import { markTourSeen } from "./tours.js";
@@ -53,11 +54,11 @@ vi.mock("@courier/api-client", async (importOriginal) => ({
   setCategoryProducts: vi.fn(async () => {}),
 }));
 
-const client = {
+const client = fromPartial<CourierClient>({
   auth: {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
   },
-} as unknown as CourierClient;
+});
 
 function renderCategories() {
   const router = createConsoleRouter({

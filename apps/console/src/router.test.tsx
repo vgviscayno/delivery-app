@@ -2,6 +2,7 @@
 import type { CourierClient } from "@courier/api-client";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createConsoleRouter } from "./router.js";
 import { markTourSeen } from "./tours.js";
@@ -39,11 +40,11 @@ vi.mock("@courier/api-client", async (importOriginal) => ({
   fetchDrivers: vi.fn(async () => []),
 }));
 
-const client = {
+const client = fromPartial<CourierClient>({
   auth: {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
   },
-} as unknown as CourierClient;
+});
 
 function renderAt(path: string) {
   const router = createConsoleRouter({

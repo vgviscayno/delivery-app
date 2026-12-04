@@ -44,11 +44,13 @@ export function readBackendEnv(
 
   if (result.success) return result.data;
 
+  const { fieldErrors } = z.flattenError(result.error);
   throw new BackendEnvError(
-    result.error.issues.map((issue) => {
-      const key = issue.path[0] as keyof typeof VARIABLE_SUFFIXES;
-      return `${nameOf(key)}: ${issue.message}`;
-    }),
+    backendEnvSchema
+      .keyof()
+      .options.flatMap((key) =>
+        (fieldErrors[key] ?? []).map((message) => `${nameOf(key)}: ${message}`),
+      ),
   );
 }
 

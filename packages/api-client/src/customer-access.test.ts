@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import type { CourierClient } from "./client.js";
 import { ApiError } from "./client.js";
@@ -41,7 +42,7 @@ function fakeClient({
       rpc[name] ?? { data: null, error: { message: `no fake for ${name}` } },
     ),
   );
-  return { client: { auth, rpc: call } as unknown as CourierClient, auth, rpc: call };
+  return { client: fromPartial<CourierClient>({ auth, rpc: call }), auth, rpc: call };
 }
 
 const accountRow = (account_phone: string | null) => ({

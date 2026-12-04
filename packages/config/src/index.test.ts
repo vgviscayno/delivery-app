@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { BackendEnvError, readBackendEnv } from "./index.js";
 
 describe("readBackendEnv", () => {
@@ -22,8 +22,8 @@ describe("readBackendEnv", () => {
     try {
       readBackendEnv({}, "VITE_");
     } catch (error) {
-      expect(error).toBeInstanceOf(BackendEnvError);
-      message = (error as Error).message;
+      assert(error instanceof BackendEnvError);
+      message = error.message;
     }
 
     expect(message).toContain("VITE_SUPABASE_URL");

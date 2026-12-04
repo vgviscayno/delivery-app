@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type CourierClient } from "./client.js";
 import { resumeConsoleSession, signInToConsole } from "./console-access.js";
@@ -17,7 +18,7 @@ function fakeClient({ signIn = { error: null }, session = null, profile }: Fake)
     signOut: vi.fn().mockResolvedValue({ error: null }),
   };
   const rpc = vi.fn().mockResolvedValue(profile);
-  return { client: { auth, rpc } as unknown as CourierClient, auth, rpc };
+  return { client: fromPartial<CourierClient>({ auth, rpc }), auth, rpc };
 }
 
 const dispatcherRow = {

@@ -71,12 +71,12 @@ function isAmount(amount: unknown, price: Price): boolean {
   return price.type === "per_unit" || amount % price.weightStepGrams === 0;
 }
 
-function isWholeCentavos(value: unknown): boolean {
-  return Number.isInteger(value) && (value as number) >= 0;
+function isWholeCentavos(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function isPositiveInteger(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) > 0;
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

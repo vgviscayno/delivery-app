@@ -54,8 +54,10 @@
         "noUnusedImports": "error"
       },
       "style": {
-        "useImportType": "error"
-      }
+        "useImportType": "error",
+        "noNonNullAssertion": "error"
+      },
+      "nursery": { "noUnsafeTypeAssertion": "error" }
     }
   },
   "overrides": [
