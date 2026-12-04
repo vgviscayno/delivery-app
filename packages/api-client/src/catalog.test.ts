@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import {
   deleteCategory,
@@ -78,7 +79,7 @@ function fakeClient({ rpc = {}, views = {} }: Fake = {}) {
     };
     return query;
   });
-  return { client: { rpc: rpcFn, from } as unknown as CourierClient, rpc: rpcFn, from };
+  return { client: fromPartial<CourierClient>({ rpc: rpcFn, from }), rpc: rpcFn, from };
 }
 
 describe("fetchCatalog", () => {

@@ -16,7 +16,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fromPartial } from "@total-typescript/shoehorn";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { createConsoleRouter } from "./router.js";
 import { markTourSeen } from "./tours.js";
 import { clearActivity, recordActivity } from "./use-idle-sign-out.js";
@@ -62,11 +63,11 @@ vi.mock("@courier/api-client", async (importOriginal) => ({
 URL.createObjectURL = () => "blob:dropped";
 URL.revokeObjectURL = () => {};
 
-const client = {
+const client = fromPartial<CourierClient>({
   auth: {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
   },
-} as unknown as CourierClient;
+});
 
 function renderAt(path: string, { strict = false } = {}) {
   const router = createConsoleRouter({
@@ -107,8 +108,8 @@ beforeEach(() => {
   localStorage.clear();
   recordActivity();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  window.matchMedia = vi.fn(
-    (query: string) => ({ matches: query.includes("reduce") }) as MediaQueryList,
+  window.matchMedia = vi.fn((query: string) =>
+    fromPartial<MediaQueryList>({ matches: query.includes("reduce") }),
   );
 });
 
@@ -174,9 +175,10 @@ describe("the Products tour", () => {
 
     const target = document.querySelector('[data-tour="photo"]');
     const row = screen.getByRole("row", { name: "Sample Product", hidden: true });
-    expect(target && row.contains(target)).toBe(true);
+    assert(target);
+    expect(row.contains(target)).toBe(true);
     const photo = new File(["jpeg"], "sample.jpg", { type: "image/jpeg" });
-    fireEvent.drop(target as Element, { dataTransfer: { files: [photo] } });
+    fireEvent.drop(target, { dataTransfer: { files: [photo] } });
     pressEscape();
     await waitFor(noTour);
 

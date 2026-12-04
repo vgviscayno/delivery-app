@@ -1,12 +1,13 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 import { hasSeenTour, markTourSeen } from "./tours.js";
 
 function memoryStorage(): () => Storage {
   const items = new Map<string, string>();
-  const storage = {
+  const storage = fromPartial<Storage>({
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
-  } as Storage;
+  });
   return () => storage;
 }
 

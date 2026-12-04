@@ -1,4 +1,5 @@
 import { ShopSettingsError } from "@courier/domain";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type CourierClient } from "./client.js";
 import {
@@ -46,7 +47,7 @@ function fakeClient({ rpc = {}, upload = { error: null } }: Fake = {}) {
   };
   const storage = { from: vi.fn().mockReturnValue(bucket) };
   return {
-    client: { rpc: rpcFn, storage } as unknown as CourierClient,
+    client: fromPartial<CourierClient>({ rpc: rpcFn, storage }),
     rpc: rpcFn,
     storage,
     bucket,

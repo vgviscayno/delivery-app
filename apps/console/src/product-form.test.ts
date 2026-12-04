@@ -66,12 +66,12 @@ describe("the Product form", () => {
   });
 
   it("drops the fields of the price type not chosen", () => {
-    const form = {
+    const form: ProductForm = {
       ...formFromProduct(ribeye),
       priceType: "per_unit",
       unitPricePesos: "185",
     };
-    expect(readProductForm(form as ProductForm)).toMatchObject({
+    expect(readProductForm(form)).toMatchObject({
       ok: true,
       edits: { price: { type: "per_unit", unitPriceCentavos: 18500 } },
     });

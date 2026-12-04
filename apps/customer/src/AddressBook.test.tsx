@@ -1,5 +1,6 @@
 import { ADDRESS_GONE, ApiError, type CourierClient } from "@courier/api-client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { Alert } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddressBook } from "./AddressBook";
@@ -18,7 +19,7 @@ function fakeClient(rpc: Record<string, Result | Result[]>) {
       result ?? { data: null, error: { message: `no fake for ${name}` } },
     );
   });
-  return { rpc: call } as unknown as CourierClient;
+  return fromPartial<CourierClient>({ rpc: call });
 }
 
 function confirmEveryDelete() {
@@ -75,7 +76,7 @@ const toTwoPlaces = (degrees: number) => String(Math.trunc(degrees * 100) / 100)
 const labelsAndBadges = () =>
   screen
     .getAllByText(/^(Home|Office|Gym|Default)$/)
-    .map((text) => text.props.children as string);
+    .map((text) => String(text.props.children));
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -15,8 +15,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { Profiler } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { createConsoleRouter } from "./router.js";
 import { markTourSeen } from "./tours.js";
 import { clearActivity, recordActivity } from "./use-idle-sign-out.js";
@@ -77,11 +78,11 @@ vi.mock("./photo-resize.js", () => ({ resizePhoto: vi.fn(async () => resized) })
 URL.createObjectURL = () => "blob:dropped";
 URL.revokeObjectURL = () => {};
 
-const client = {
+const client = fromPartial<CourierClient>({
   auth: {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
   },
-} as unknown as CourierClient;
+});
 
 let commits = 0;
 
@@ -338,8 +339,9 @@ describe("the Products grid", () => {
     await grid();
 
     const cell = screen.getByLabelText("Photo of Ribeye").closest(".photo-cell");
+    assert(cell);
     const photo = new File(["jpeg"], "ribeye.jpg", { type: "image/jpeg" });
-    fireEvent.drop(cell as Element, { dataTransfer: { files: [photo] } });
+    fireEvent.drop(cell, { dataTransfer: { files: [photo] } });
 
     const ribeye = screen.getByRole("row", { name: /Ribeye/ });
     expect(within(ribeye).getByRole("img")).toHaveProperty("src", "blob:dropped");

@@ -1,8 +1,9 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type CourierClient, fetchServerClock } from "./index.js";
 
 function clientReturning(response: { data: unknown; error: unknown }): CourierClient {
-  return { rpc: vi.fn().mockResolvedValue(response) } as unknown as CourierClient;
+  return fromPartial<CourierClient>({ rpc: vi.fn().mockResolvedValue(response) });
 }
 
 const row = {

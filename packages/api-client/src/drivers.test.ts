@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import type { CourierClient } from "./client.js";
 import { deactivateDriver, fetchDrivers, inviteDriver } from "./drivers.js";
@@ -14,7 +15,7 @@ function fakeClient({
   const call = vi.fn().mockResolvedValue(rpc);
   const functions = { invoke: vi.fn().mockResolvedValue(invoke) };
   return {
-    client: { rpc: call, functions } as unknown as CourierClient,
+    client: fromPartial<CourierClient>({ rpc: call, functions }),
     rpc: call,
     functions,
   };

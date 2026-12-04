@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type CourierClient } from "./client.js";
 import {
@@ -21,7 +22,7 @@ function fakeClient({ failOn }: { failOn?: string } = {}) {
     })),
   };
   const storage = { from: vi.fn().mockReturnValue(bucket) };
-  return { client: { storage } as unknown as CourierClient, storage, bucket };
+  return { client: fromPartial<CourierClient>({ storage }), storage, bucket };
 }
 
 const large = new Blob(["large"], { type: "image/webp" });
