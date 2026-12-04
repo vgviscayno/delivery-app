@@ -36,8 +36,12 @@ export function parseRememberedDrivers(stored: string | null): RememberedDriver[
 
 function isRememberedDriver(value: unknown): value is RememberedDriver {
   if (typeof value !== "object" || value === null) return false;
-  const { email, name } = value as Record<string, unknown>;
-  return typeof email === "string" && typeof name === "string";
+  return (
+    "email" in value &&
+    typeof value.email === "string" &&
+    "name" in value &&
+    typeof value.name === "string"
+  );
 }
 
 function normalise(email: string): string {
