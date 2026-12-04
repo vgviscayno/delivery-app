@@ -40,7 +40,12 @@ export function readProductsSearch(search: Record<string, unknown>): ProductsSea
   };
 }
 
-export function sortColumn(value: string): SortColumn | undefined {
+export interface SortOrder {
+  readonly column: SortColumn;
+  readonly desc: boolean;
+}
+
+function sortColumn(value: string): SortColumn | undefined {
   return SORTABLE.find((column) => column === value);
 }
 
@@ -50,9 +55,16 @@ export function sortBy(column: string, desc: boolean): ProductsSort | undefined 
   return desc ? `-${sortable}` : sortable;
 }
 
+export function parseSort(sort: string): SortOrder | undefined {
+  const desc = sort.startsWith("-");
+  const column = sortColumn(desc ? sort.slice(1) : sort);
+  return column === undefined ? undefined : { column, desc };
+}
+
 function readSort(value: unknown): ProductsSort | undefined {
   if (typeof value !== "string") return undefined;
-  return value.startsWith("-") ? sortBy(value.slice(1), true) : sortBy(value, false);
+  const order = parseSort(value);
+  return order && sortBy(order.column, order.desc);
 }
 
 function nonEmptyText(value: unknown): string | undefined {

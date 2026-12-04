@@ -8,8 +8,8 @@ import {
 import {
   type ProductFilters,
   type ProductsSort,
+  parseSort,
   type SortColumn,
-  sortColumn,
 } from "./products-search.js";
 
 export interface RowValues {
@@ -248,14 +248,13 @@ export function sortRows(
   rows: readonly DraftRow[],
   sort: ProductsSort | undefined,
 ): DraftRow[] {
-  if (sort === undefined) return [...rows];
-  const desc = sort.startsWith("-");
-  const column = sortColumn(desc ? sort.slice(1) : sort);
-  if (column === undefined) return [...rows];
+  const order = sort === undefined ? undefined : parseSort(sort);
+  if (order === undefined) return [...rows];
+  const { column, desc } = order;
   const saved = rows.filter((row): row is SavedRow => row.saved !== null);
   const unsaved = rows.filter((row) => row.saved === null);
-  const order = (row: SavedRow) => SORT_KEY[column](row.saved);
-  saved.sort((a, b) => compareKeys(order(a), order(b), desc));
+  const keyOf = (row: SavedRow) => SORT_KEY[column](row.saved);
+  saved.sort((a, b) => compareKeys(keyOf(a), keyOf(b), desc));
   return [...saved, ...unsaved];
 }
 

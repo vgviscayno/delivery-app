@@ -16,10 +16,6 @@ const VARIABLE_SUFFIXES = {
   supabaseAnonKey: "SUPABASE_ANON_KEY",
 } as const;
 
-function isVariable(key: PropertyKey | undefined): key is keyof typeof VARIABLE_SUFFIXES {
-  return typeof key === "string" && Object.hasOwn(VARIABLE_SUFFIXES, key);
-}
-
 export class BackendEnvError extends Error {
   constructor(problems: readonly string[]) {
     super(
@@ -48,12 +44,13 @@ export function readBackendEnv(
 
   if (result.success) return result.data;
 
+  const { fieldErrors } = z.flattenError(result.error);
   throw new BackendEnvError(
-    result.error.issues.map((issue) => {
-      const [key] = issue.path;
-      const name = isVariable(key) ? nameOf(key) : issue.path.join(".");
-      return `${name}: ${issue.message}`;
-    }),
+    backendEnvSchema
+      .keyof()
+      .options.flatMap((key) =>
+        (fieldErrors[key] ?? []).map((message) => `${nameOf(key)}: ${message}`),
+      ),
   );
 }
 
