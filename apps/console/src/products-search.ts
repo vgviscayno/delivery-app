@@ -40,12 +40,19 @@ export function readProductsSearch(search: Record<string, unknown>): ProductsSea
   };
 }
 
+export function sortColumn(value: string): SortColumn | undefined {
+  return SORTABLE.find((column) => column === value);
+}
+
+export function sortBy(column: string, desc: boolean): ProductsSort | undefined {
+  const sortable = sortColumn(column);
+  if (sortable === undefined) return undefined;
+  return desc ? `-${sortable}` : sortable;
+}
+
 function readSort(value: unknown): ProductsSort | undefined {
   if (typeof value !== "string") return undefined;
-  const column = value.startsWith("-") ? value.slice(1) : value;
-  return (SORTABLE as readonly string[]).includes(column)
-    ? (value as ProductsSort)
-    : undefined;
+  return value.startsWith("-") ? sortBy(value.slice(1), true) : sortBy(value, false);
 }
 
 function nonEmptyText(value: unknown): string | undefined {

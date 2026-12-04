@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readProductsSearch } from "./products-search.js";
+import { readProductsSearch, sortBy } from "./products-search.js";
 
 describe("the Products view's search params", () => {
   it("reads the open Product and every filter", () => {
@@ -38,5 +38,14 @@ describe("the Products view's search params", () => {
         page: 2,
       }),
     ).toEqual({});
+  });
+
+  it("sorts a grid column by its id, descending behind a minus", () => {
+    expect(sortBy("price", false)).toBe("price");
+    expect(sortBy("tolerance", true)).toBe("-tolerance");
+  });
+
+  it("gives no sort for a grid column that cannot be sorted", () => {
+    expect(sortBy("categoryIds", true)).toBeUndefined();
   });
 });

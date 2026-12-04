@@ -5,7 +5,12 @@ import {
   type ProductFormMessages,
   readProductForm,
 } from "./product-form.js";
-import type { ProductFilters, ProductsSort, SortColumn } from "./products-search.js";
+import {
+  type ProductFilters,
+  type ProductsSort,
+  type SortColumn,
+  sortColumn,
+} from "./products-search.js";
 
 export interface RowValues {
   readonly name: string;
@@ -63,6 +68,10 @@ export interface Draft {
 }
 
 const BLANK_ROW: RowValues = valuesFromForm(formFromProduct(null), true, []);
+
+export function isGridField(value: string): value is GridField {
+  return Object.hasOwn(BLANK_ROW, value);
+}
 
 export function draftFromCatalog(catalog: Catalog): Draft {
   return {
@@ -235,7 +244,8 @@ export function sortRows(
 ): DraftRow[] {
   if (sort === undefined) return [...rows];
   const desc = sort.startsWith("-");
-  const column = (desc ? sort.slice(1) : sort) as SortColumn;
+  const column = sortColumn(desc ? sort.slice(1) : sort);
+  if (column === undefined) return [...rows];
   const saved = rows.filter((row) => row.saved !== null);
   const unsaved = rows.filter((row) => row.saved === null);
   const order = (row: DraftRow) => SORT_KEY[column](row.saved as RowValues);

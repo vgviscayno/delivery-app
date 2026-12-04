@@ -54,6 +54,7 @@ import {
   type GridField,
   hasCell,
   isDirty,
+  isGridField,
   type RowPhoto,
   type RowValues,
   readRow,
@@ -66,7 +67,12 @@ import {
   visibleRows,
   withoutTourRow,
 } from "./product-grid.js";
-import type { ProductFilters, ProductsSort, SortColumn } from "./products-search.js";
+import {
+  type ProductFilters,
+  type ProductsSort,
+  type SortColumn,
+  sortBy,
+} from "./products-search.js";
 import { useTour } from "./Tour.js";
 import { TOUR_ROW } from "./tours.js";
 import { Failure, useWrite } from "./write.js";
@@ -738,14 +744,15 @@ function Grid({
     enableMultiSort: false,
     onSortingChange: (change) => {
       const [next] = typeof change === "function" ? change(sorting) : change;
-      onSort(next && ((next.desc ? `-${next.id}` : next.id) as ProductsSort));
+      onSort(next && sortBy(next.id, next.desc));
     },
   });
 
   function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     const cell = (event.target as HTMLElement).closest<HTMLElement>("[data-field]");
     if (!cell) return;
-    const field = cell.dataset.field as GridField;
+    const field = cell.dataset.field;
+    if (field === undefined || !isGridField(field)) return;
     const index = Number(cell.dataset.row);
 
     if (event.key === "d" && (event.ctrlKey || event.metaKey)) {
@@ -795,7 +802,7 @@ function Grid({
             >
               {row.getVisibleCells().map((cell) => {
                 const id = cell.column.id;
-                const field = VALUE_CELLS.has(id) ? (id as GridField) : null;
+                const field = isGridField(id) && VALUE_CELLS.has(id) ? id : null;
                 const absent = field !== null && !hasCell(view.row.values, field);
                 return (
                   <td
@@ -981,7 +988,10 @@ function PriceTypeSelect({
     <select
       {...select}
       value={value}
-      onChange={(event) => onChange(event.target.value as PriceType)}
+      onChange={(event) => {
+        const chosen = PRICE_TYPES.find((type) => type.value === event.target.value);
+        if (chosen) onChange(chosen.value);
+      }}
     >
       {PRICE_TYPES.map((type) => (
         <option key={type.value} value={type.value}>
