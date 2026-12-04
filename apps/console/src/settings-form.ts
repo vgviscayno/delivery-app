@@ -53,9 +53,10 @@ export function readSettingsForm(form: SettingsForm): SettingsFormResult {
     timeConfirmationCutoff: parseTime(form.timeConfirmationCutoff),
   };
 
+  const isField = (name: string): name is keyof SettingsForm => Object.hasOwn(form, name);
   const errors: SettingsFormErrors = {};
   for (const [name, result] of Object.entries(fields)) {
-    if (!result.ok) errors[name as keyof SettingsForm] = result.error;
+    if (!result.ok && isField(name)) errors[name] = result.error;
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 

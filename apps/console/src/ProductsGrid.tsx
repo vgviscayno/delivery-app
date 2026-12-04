@@ -749,7 +749,8 @@ function Grid({
   });
 
   function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
-    const cell = (event.target as HTMLElement).closest<HTMLElement>("[data-field]");
+    if (!(event.target instanceof Element)) return;
+    const cell = event.target.closest<HTMLElement>("[data-field]");
     if (!cell) return;
     const field = cell.dataset.field;
     if (field === undefined || !isGridField(field)) return;

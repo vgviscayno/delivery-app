@@ -62,6 +62,8 @@ export interface DraftRow {
   readonly values: RowValues;
 }
 
+type SavedRow = DraftRow & { readonly saved: RowValues };
+
 export interface Draft {
   readonly rows: readonly DraftRow[];
   readonly added: number;
@@ -170,10 +172,14 @@ const CELL: Record<keyof ProductForm, GridField> = {
   toleranceGrams: "tolerance",
 };
 
+function isFormField(key: string): key is keyof ProductForm {
+  return Object.hasOwn(CELL, key);
+}
+
 function onCells(messages: ProductFormMessages): CellMessages {
   const cells: CellMessages = {};
   for (const [field, message] of Object.entries(messages)) {
-    cells[CELL[field as keyof ProductForm]] = message;
+    if (isFormField(field)) cells[CELL[field]] = message;
   }
   return cells;
 }
@@ -246,9 +252,9 @@ export function sortRows(
   const desc = sort.startsWith("-");
   const column = sortColumn(desc ? sort.slice(1) : sort);
   if (column === undefined) return [...rows];
-  const saved = rows.filter((row) => row.saved !== null);
+  const saved = rows.filter((row): row is SavedRow => row.saved !== null);
   const unsaved = rows.filter((row) => row.saved === null);
-  const order = (row: DraftRow) => SORT_KEY[column](row.saved as RowValues);
+  const order = (row: SavedRow) => SORT_KEY[column](row.saved);
   saved.sort((a, b) => compareKeys(order(a), order(b), desc));
   return [...saved, ...unsaved];
 }
@@ -349,9 +355,9 @@ function mapRows(
 export function changedFields(row: DraftRow): GridField[] {
   const { values } = row;
   const saved = row.saved ?? BLANK_ROW;
-  return (Object.keys(values) as GridField[]).filter(
-    (field) => hasCell(values, field) && !sameValue(values[field], saved[field]),
-  );
+  return Object.keys(values)
+    .filter(isGridField)
+    .filter((field) => hasCell(values, field) && !sameValue(values[field], saved[field]));
 }
 
 export function isDirty(draft: Draft): boolean {
