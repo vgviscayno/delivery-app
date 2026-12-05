@@ -82,12 +82,12 @@ const checks = {
 
   guards: {
     run: (client) =>
-      rowsOf(client, "select function_name from app.unapproved_privilege_mentions()"),
+      rowsOf(client, "select function_name from app.unapproved_refusal_mentions()"),
     failure: (count) =>
-      `${count} function(s) outside app.identity_guards() raise insufficient_privilege ` +
-      `(42501). Every client signs out on that code (ADR 0015), so a per-action denial ` +
-      `needs a different error code.`,
-    success: "Identity guards: only app.identity_guards() raise insufficient_privilege.",
+      `${count} function(s) outside app.identity_guards() raise PT403. Every client ` +
+      `signs out on that code (ADR 0015), so a per-action denial needs a different ` +
+      `error code.`,
+    success: "Identity guards: only app.identity_guards() raise PT403.",
   },
 };
 

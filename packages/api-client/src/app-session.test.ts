@@ -35,7 +35,7 @@ function serverAnswering(rpc: Response) {
 }
 
 const refusal = json(403, {
-  code: "42501",
+  code: "PT403",
   message: "only an active customer may use the customer app",
 });
 
@@ -99,6 +99,23 @@ describe("onSignedOut", () => {
     onSignedOut(client, listener);
 
     await client.rpc("delete_address", { id: "a0000000-0000-4000-8000-000000000001" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session when Postgres itself denies a call, as for a missing grant", async () => {
+    serverAnswering(
+      json(403, {
+        code: "42501",
+        message: "permission denied for function server_clock",
+      }),
+    );
+    const client = createCourierClient(env);
+    const listener = vi.fn();
+    onSignedOut(client, listener);
+
+    await client.rpc("server_clock");
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(listener).not.toHaveBeenCalled();

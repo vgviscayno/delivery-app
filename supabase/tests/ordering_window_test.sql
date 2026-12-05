@@ -82,14 +82,14 @@ reset role;
 
 -- Customers and drivers read; neither writes.
 select tests.authenticate_as(current_setting('t.customer')::uuid);
-select throws_ok($$ select public.set_ordering_day(1, '07:00', '16:00') $$, '42501', null,
+select throws_ok($$ select public.set_ordering_day(1, '07:00', '16:00') $$, 'PT403', null,
   'a customer may not change the Ordering window');
-select throws_ok($$ select public.add_shop_closure('2026-12-31', null) $$, '42501', null,
+select throws_ok($$ select public.add_shop_closure('2026-12-31', null) $$, 'PT403', null,
   'a customer may not add a closure');
 reset role;
 
 select tests.authenticate_as(current_setting('t.driver')::uuid);
-select throws_ok($$ select public.remove_shop_closure('2026-12-25') $$, '42501', null,
+select throws_ok($$ select public.remove_shop_closure('2026-12-25') $$, 'PT403', null,
   'a driver may not remove a closure');
 reset role;
 

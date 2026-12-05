@@ -164,7 +164,7 @@ reset role;
 select tests.authenticate_as(current_setting('t.driver')::uuid);
 select throws_ok(
   $$ select public.save_category(null, 'Driver specials') $$,
-  '42501', null,
+  'PT403', null,
   'a driver may not add a Category'
 );
 reset role;

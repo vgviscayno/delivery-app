@@ -56,7 +56,7 @@ select throws_ok(
 );
 select throws_ok(
   $$ select public.set_qr_ph_image('qr-ph/first.png') $$,
-  '42501', null,
+  'PT403', null,
   'a customer may not change which image is the QR Ph code'
 );
 reset role;

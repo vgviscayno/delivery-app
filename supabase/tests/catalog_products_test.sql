@@ -161,17 +161,17 @@ select results_eq(
 -- Nobody but an active dispatcher writes the catalog or reads its hidden parts.
 select throws_ok(
   $$ select public.set_product_available(current_setting('t.ribeye')::uuid, true) $$,
-  '42501', null,
+  'PT403', null,
   'a customer may not make a Product available'
 );
 select throws_ok(
   $$ select public.save_product(null, 'Free steak', null, null, 'per_unit', 1, null, null, null) $$,
-  '42501', null,
+  'PT403', null,
   'a customer may not add a Product'
 );
 select throws_ok(
   $$ select * from public.dispatcher_products() $$,
-  '42501', null,
+  'PT403', null,
   'a customer may not read the console''s list of Products'
 );
 select throws_ok(
@@ -185,7 +185,7 @@ select set_config('t.driver', tests.create_user('driver')::text, true);
 select tests.authenticate_as(current_setting('t.driver')::uuid);
 select throws_ok(
   $$ select public.delete_product(current_setting('t.ribeye')::uuid) $$,
-  '42501', null,
+  'PT403', null,
   'a driver may not delete a Product'
 );
 reset role;
@@ -194,7 +194,7 @@ select tests.deactivate(current_setting('t.dispatcher')::uuid);
 select tests.authenticate_as(current_setting('t.dispatcher')::uuid);
 select throws_ok(
   $$ select public.set_product_available(current_setting('t.ribeye')::uuid, true) $$,
-  '42501', null,
+  'PT403', null,
   'a deactivated dispatcher may not change the catalog'
 );
 reset role;

@@ -113,7 +113,7 @@ select is_empty(
 select tests.authenticate_as(current_setting('t.ana')::uuid);
 select throws_ok(
   $$ select * from public.go_on_duty() $$,
-  '42501', null,
+  'PT403', null,
   'a deactivated driver cannot go On duty'
 );
 reset role;
@@ -122,12 +122,12 @@ reset role;
 select tests.authenticate_as(current_setting('t.ben')::uuid);
 select throws_ok(
   $$ select * from public.dispatcher_drivers() $$,
-  '42501', null,
+  'PT403', null,
   'a driver cannot see the other drivers or their duty'
 );
 select throws_ok(
   $$ select public.deactivate_driver(current_setting('t.ben')::uuid) $$,
-  '42501', null,
+  'PT403', null,
   'a driver cannot deactivate anyone, themselves included'
 );
 reset role;
@@ -135,12 +135,12 @@ reset role;
 select tests.authenticate_as(current_setting('t.customer')::uuid);
 select throws_ok(
   $$ select * from public.dispatcher_drivers() $$,
-  '42501', null,
+  'PT403', null,
   'a customer cannot see the drivers'
 );
 select throws_ok(
   $$ select public.deactivate_driver(current_setting('t.ben')::uuid) $$,
-  '42501', null,
+  'PT403', null,
   'a customer cannot deactivate a driver'
 );
 reset role;

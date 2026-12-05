@@ -52,7 +52,7 @@ const accountRow = (account_phone: string | null) => ({
 const theAccount = accountRow("+639171234567");
 const refusal = {
   data: null,
-  error: { message: "only an active customer may use the customer app", code: "42501" },
+  error: { message: "only an active customer may use the customer app", code: "PT403" },
 };
 const signedIn = {
   status: "customer",

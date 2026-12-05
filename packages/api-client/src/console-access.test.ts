@@ -27,7 +27,7 @@ const dispatcherRow = {
 };
 const refusal = {
   data: null,
-  error: { message: "only an active dispatcher may use the console", code: "42501" },
+  error: { message: "only an active dispatcher may use the console", code: "PT403" },
 };
 const credentials = { email: "desk@shop.ph", password: "correct horse" };
 

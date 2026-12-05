@@ -1,5 +1,5 @@
 import type { Database } from "@courier/domain";
-import { ApiError, type CourierClient } from "./client.js";
+import { ApiError, type CourierClient, REFUSED } from "./client.js";
 import { type RpcName, required } from "./required.js";
 
 const SIGN_IN = "sign_in";
@@ -9,7 +9,6 @@ const GO_OFF_DUTY = "go_off_duty";
 const GO_ON_DUTY = "go_on_duty";
 const DRIVER_PROFILE = "driver_profile";
 
-const REFUSED = "42501";
 const BANNED = "user_banned";
 
 type DriverRow = Database["public"]["Functions"]["go_on_duty"]["Returns"][number];
