@@ -185,7 +185,7 @@ describe("AddressBook", () => {
         data: null,
         error: {
           message: "only an active customer may use the customer app",
-          code: "42501",
+          code: "PT403",
         },
       },
     });

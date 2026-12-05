@@ -107,7 +107,7 @@ select throws_ok(
 
 select throws_ok(
   $$ select public.customer_account_phone(current_setting('t.customer')::uuid) $$,
-  '42501', null,
+  'PT403', null,
   'a customer cannot use the dispatcher''s lookup, even on themselves'
 );
 reset role;
@@ -129,13 +129,13 @@ select throws_ok(
 
 select throws_ok(
   $$ select * from public.update_account_phone('+639170000002') $$,
-  '42501', null,
+  'PT403', null,
   'a dispatcher cannot change an Account phone'
 );
 
 select throws_ok(
   $$ select * from public.customer_account() $$,
-  '42501', null,
+  'PT403', null,
   'a dispatcher has no customer Account of their own'
 );
 reset role;
@@ -145,12 +145,12 @@ reset role;
 select tests.authenticate_as(current_setting('t.driver')::uuid);
 select throws_ok(
   $$ select * from public.customer_account() $$,
-  '42501', null,
+  'PT403', null,
   'a driver has no customer Account'
 );
 select throws_ok(
   $$ select public.customer_account_phone(current_setting('t.customer')::uuid) $$,
-  '42501', null,
+  'PT403', null,
   'a driver cannot read a customer''s Account phone'
 );
 reset role;
@@ -160,7 +160,7 @@ select tests.deactivate(current_setting('t.customer')::uuid);
 select tests.authenticate_as(current_setting('t.customer')::uuid);
 select throws_ok(
   $$ select * from public.customer_account() $$,
-  '42501', null,
+  'PT403', null,
   'a deactivated customer cannot read their Account'
 );
 reset role;

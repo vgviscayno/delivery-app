@@ -27,7 +27,7 @@ select set_config('t.driver', tests.create_user('driver')::text, true);
 select tests.authenticate_as(current_setting('t.customer')::uuid);
 select throws_ok(
   $$ select * from public.console_profile() $$,
-  '42501', 'only an active dispatcher may use the console',
+  'PT403', 'only an active dispatcher may use the console',
   'a customer is refused the console'
 );
 reset role;
@@ -35,7 +35,7 @@ reset role;
 select tests.authenticate_as(current_setting('t.driver')::uuid);
 select throws_ok(
   $$ select * from public.console_profile() $$,
-  '42501', null,
+  'PT403', null,
   'a driver is refused the console'
 );
 reset role;
@@ -46,7 +46,7 @@ select set_config('t.pretender', tests.sign_up('{"role": "dispatcher"}')::text, 
 select tests.authenticate_as(current_setting('t.pretender')::uuid);
 select throws_ok(
   $$ select * from public.console_profile() $$,
-  '42501', null,
+  'PT403', null,
   'claiming the dispatcher role in your own sign-up metadata does not make you one'
 );
 reset role;
@@ -56,7 +56,7 @@ select tests.deactivate(current_setting('t.dispatcher')::uuid);
 select tests.authenticate_as(current_setting('t.dispatcher')::uuid);
 select throws_ok(
   $$ select * from public.console_profile() $$,
-  '42501', null,
+  'PT403', null,
   'a deactivated dispatcher is refused the console'
 );
 reset role;

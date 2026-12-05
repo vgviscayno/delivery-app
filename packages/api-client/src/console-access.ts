@@ -1,10 +1,8 @@
-import { ApiError, type CourierClient } from "./client.js";
+import { ApiError, type CourierClient, REFUSED } from "./client.js";
 import { required } from "./required.js";
 
 const SIGN_IN = "sign_in";
 const CONSOLE_PROFILE = "console_profile";
-
-const REFUSED = "42501";
 
 export interface ConsoleCredentials {
   readonly email: string;

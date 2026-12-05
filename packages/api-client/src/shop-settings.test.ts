@@ -16,7 +16,7 @@ const refused: Response = {
   data: null,
   error: {
     message: "only an active dispatcher may change the shop settings",
-    code: "42501",
+    code: "PT403",
   },
 };
 

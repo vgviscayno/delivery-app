@@ -78,7 +78,7 @@ const office = {
 const rows = (...data: object[]) => ({ data, error: null });
 const refusal = {
   data: null,
-  error: { message: "only an active customer may use the customer app", code: "42501" },
+  error: { message: "only an active customer may use the customer app", code: "PT403" },
 };
 
 describe("fetchAddresses", () => {
@@ -108,7 +108,7 @@ describe("fetchAddresses", () => {
     const { client } = fakeClient({ customer_addresses: refusal });
 
     await expect(fetchAddresses(client)).rejects.toMatchObject({
-      code: "42501",
+      code: "PT403",
       message: expect.stringContaining("only an active customer"),
     });
   });
@@ -151,7 +151,7 @@ describe("setDefaultAddress", () => {
     const { client } = fakeClient({ set_default_address: refusal });
 
     await expect(setDefaultAddress(client, OFFICE_ID)).rejects.toMatchObject({
-      code: "42501",
+      code: "PT403",
     });
   });
 });
@@ -181,7 +181,7 @@ describe("deleteAddress", () => {
     const { client } = fakeClient({ delete_address: refusal });
 
     await expect(deleteAddress(client, OFFICE_ID)).rejects.toMatchObject({
-      code: "42501",
+      code: "PT403",
     });
   });
 });

@@ -51,17 +51,17 @@ select set_config('t.dispatcher', tests.create_user('dispatcher')::text, true);
 select tests.authenticate_as(current_setting('t.customer')::uuid);
 select throws_ok(
   $$ select * from public.go_on_duty() $$,
-  '42501', 'only an active driver may use the driver app',
+  'PT403', 'only an active driver may use the driver app',
   'a customer cannot go On duty'
 );
 select throws_ok(
   $$ select * from public.go_off_duty() $$,
-  '42501', null,
+  'PT403', null,
   'a customer has no duty to come off'
 );
 select throws_ok(
   $$ select * from public.driver_profile() $$,
-  '42501', null,
+  'PT403', null,
   'a customer is not a driver to the driver app'
 );
 reset role;
@@ -69,17 +69,17 @@ reset role;
 select tests.authenticate_as(current_setting('t.dispatcher')::uuid);
 select throws_ok(
   $$ select * from public.go_on_duty() $$,
-  '42501', null,
+  'PT403', null,
   'a dispatcher cannot go On duty'
 );
 select throws_ok(
   $$ select * from public.go_off_duty() $$,
-  '42501', null,
+  'PT403', null,
   'a dispatcher cannot take anyone off duty through the driver app'
 );
 select throws_ok(
   $$ select * from public.driver_profile() $$,
-  '42501', null,
+  'PT403', null,
   'a dispatcher is not a driver to the driver app'
 );
 reset role;

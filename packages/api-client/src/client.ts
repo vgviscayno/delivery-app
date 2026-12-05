@@ -12,7 +12,7 @@ export interface CourierClientOptions {
   readonly sessionStorage?: SupportedStorage;
 }
 
-const REFUSED = "42501";
+export const REFUSED = "PT403";
 
 const refusedClients = new WeakSet<CourierClient>();
 

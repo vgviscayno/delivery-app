@@ -88,19 +88,19 @@ reset role;
 select tests.authenticate_as(current_setting('t.customer')::uuid);
 select throws_ok(
   $$ select pg_temp.save_as_desk() $$,
-  '42501', 'only an active dispatcher may change the shop settings',
+  'PT403', 'only an active dispatcher may change the shop settings',
   'a customer may not change the shop settings'
 );
 reset role;
 
 select tests.authenticate_as(current_setting('t.driver')::uuid);
-select throws_ok($$ select pg_temp.save_as_desk() $$, '42501', null,
+select throws_ok($$ select pg_temp.save_as_desk() $$, 'PT403', null,
   'a driver may not change the shop settings');
 reset role;
 
 select tests.deactivate(current_setting('t.dispatcher')::uuid);
 select tests.authenticate_as(current_setting('t.dispatcher')::uuid);
-select throws_ok($$ select pg_temp.save_as_desk() $$, '42501', null,
+select throws_ok($$ select pg_temp.save_as_desk() $$, 'PT403', null,
   'a deactivated dispatcher may not change the shop settings');
 reset role;
 

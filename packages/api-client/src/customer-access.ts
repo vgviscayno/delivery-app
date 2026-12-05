@@ -1,5 +1,5 @@
 import type { Database } from "@courier/domain";
-import { ApiError, type CourierClient } from "./client.js";
+import { ApiError, type CourierClient, REFUSED } from "./client.js";
 import { ACCOUNT_PHONE, toE164 } from "./phone-rules.js";
 import { type RpcName, required } from "./required.js";
 
@@ -10,8 +10,6 @@ const SIGN_UP = "sign_up";
 const SIGN_IN = "sign_in";
 const CUSTOMER_ACCOUNT = "customer_account";
 const UPDATE_ACCOUNT_PHONE = "update_account_phone";
-
-const REFUSED = "42501";
 
 type AccountRow = Database["public"]["Functions"]["customer_account"]["Returns"][number];
 

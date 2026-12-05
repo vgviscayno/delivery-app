@@ -174,7 +174,7 @@ begin
   execute call;
   reset role;
   return 'allowed';
-exception when insufficient_privilege then
+exception when sqlstate 'PT403' then
   reset role;
   return 'refused';
 end
@@ -229,7 +229,7 @@ reset role;
 -- A deactivated customer keeps their Addresses but can no longer use them.
 select tests.deactivate(current_setting('t.lia')::uuid);
 select tests.authenticate_as(current_setting('t.lia')::uuid);
-select throws_ok($$ select * from public.customer_addresses() $$, '42501', null,
+select throws_ok($$ select * from public.customer_addresses() $$, 'PT403', null,
   'a deactivated customer cannot read their Addresses');
 reset role;
 

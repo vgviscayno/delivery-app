@@ -49,7 +49,7 @@ const onDuty = {
 };
 const refusal = {
   data: null,
-  error: { message: "only an active driver may use the driver app", code: "42501" },
+  error: { message: "only an active driver may use the driver app", code: "PT403" },
 };
 const credentials = { email: "driver1@courier.local", password: "driver-demo" };
 
