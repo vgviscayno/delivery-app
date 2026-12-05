@@ -115,8 +115,12 @@ The single number a customer rings to reach the shop, shown in the customer app 
 _Avoid_: Support line, hotline, customer service number
 
 **Shop pin**:
-The one point on the map where the shop is: where drivers leave from and where the delivery radius is measured from, out to an Address's pin. Fixed, not something a dispatcher edits, because the shop does not move.
+The one point on the map where the shop is: where drivers leave from and where the **Delivery area** is measured from, out to an Address's pin. Fixed, not something a dispatcher edits, because the shop does not move.
 _Avoid_: Store coordinates, store location, shop location (Location means a driver's live position), depot, origin
+
+**Delivery area**:
+The places the shop delivers to: every point whose driving distance by road from the **Shop pin** is within the delivery radius, a setting the dispatcher maintains. An **Address** can be saved only with its pin inside it, and a pin whose distance can't be established is treated as outside.
+_Avoid_: Service area, coverage, delivery zone, radius (unqualified; straight-line distance never decides it)
 
 **Delivery address**:
 The Address an Order is going to, copied onto the Order at submission the same way a Product's name and price are (see `docs/adr/0003-catalog-snapshot-on-order.md`). Once copied it never changes: editing or deleting the saved Address leaves every placed Order pointing where it was actually sent, and an in-flight Delivery can never have its destination moved out from under the driver. The one exception is deliberately narrow — a dispatcher may correct the *contact details and landmark note* on a single Order's copy when a driver can't find the door, never the pin.
