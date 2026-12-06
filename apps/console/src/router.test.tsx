@@ -27,7 +27,7 @@ vi.mock("@courier/api-client", async (importOriginal) => ({
   })),
   fetchShopSettings: vi.fn(async () => ({
     sameDayCutoffBufferMinutes: 60,
-    deliveryRadiusMeters: null,
+    deliveryRadiusMeters: 5000,
     deliveryFeeCentavos: null,
     shopPhone: null,
     endOfDay: "18:00",

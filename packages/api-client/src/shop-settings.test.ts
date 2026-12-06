@@ -111,6 +111,18 @@ describe("fetchShopSettings", () => {
 
     await expect(fetchShopSettings(client)).rejects.toThrow(ShopSettingsError);
   });
+
+  it("refuses settings without a delivery radius, since the Delivery area always has one", async () => {
+    const { client } = fakeClient({
+      rpc: {
+        shop_settings: ok([{ ...settingsRow, delivery_radius_meters: null }]),
+        ordering_window: ok([]),
+        shop_closures: ok([]),
+      },
+    });
+
+    await expect(fetchShopSettings(client)).rejects.toThrow(ShopSettingsError);
+  });
 });
 
 describe("saveShopSettings", () => {

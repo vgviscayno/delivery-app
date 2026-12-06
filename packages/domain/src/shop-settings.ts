@@ -20,7 +20,7 @@ export interface ShopClosure {
 
 export interface ShopSettingsEdits {
   readonly sameDayCutoffBufferMinutes: number;
-  readonly deliveryRadiusMeters: number | null;
+  readonly deliveryRadiusMeters: number;
   readonly deliveryFeeCentavos: number | null;
   readonly shopPhone: string | null;
   readonly endOfDay: ShopTime;
@@ -48,7 +48,7 @@ export function toShopSettings(
 ): ShopSettings {
   return {
     sameDayCutoffBufferMinutes: required(row.same_day_cutoff_buffer_minutes),
-    deliveryRadiusMeters: row.delivery_radius_meters,
+    deliveryRadiusMeters: required(row.delivery_radius_meters),
     deliveryFeeCentavos: row.delivery_fee_centavos,
     shopPhone: row.shop_phone,
     qrPhImagePath: row.qr_ph_image_path,
