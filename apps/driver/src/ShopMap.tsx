@@ -1,6 +1,6 @@
+import { MAP_STYLE_JSON, SHOP_CAMERA } from "@courier/config";
 import { Camera, CircleLayer, MapView, ShapeSource } from "@rnmapbox/maps";
 import { StyleSheet, Text } from "react-native";
-import { MAP_STYLE_JSON, SHOP_CAMERA } from "./shop-map";
 
 const SHOP_PIN_SHAPE = {
   type: "Feature" as const,

@@ -129,3 +129,5 @@ export const MAP_STYLE: MapStyle = {
     },
   ],
 };
+
+export const MAP_STYLE_JSON = JSON.stringify(MAP_STYLE);
