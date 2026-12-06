@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddressBook } from "./AddressBook";
 import { customerMessage } from "./customer-message";
 
+vi.mock("./PinMap", () => ({ PinMap: () => null }));
+
 type Result = { data: unknown; error: unknown };
 
 function fakeClient(rpc: Record<string, Result | Result[]>) {
@@ -86,7 +88,7 @@ describe("AddressBook", () => {
   it("says so when the customer has saved no Addresses", async () => {
     const client = fakeClient({ customer_addresses: rows() });
 
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     expect(await screen.findByText("No saved Addresses yet.")).toBeTruthy();
   });
@@ -100,7 +102,7 @@ describe("AddressBook", () => {
       ],
       delete_address: done,
     });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     await fireEvent.press(await screen.findByRole("button", { name: "Delete Home" }));
 
@@ -124,7 +126,7 @@ describe("AddressBook", () => {
       ],
       set_default_address: done,
     });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     await fireEvent.press(
       await screen.findByRole("button", { name: "Make Office the default" }),
@@ -145,7 +147,7 @@ describe("AddressBook", () => {
       customer_addresses: [rows(homeRow, officeRow), rows(homeRow)],
       delete_address: { data: null, error: gone },
     });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     await fireEvent.press(await screen.findByRole("button", { name: "Delete Office" }));
 
@@ -169,7 +171,7 @@ describe("AddressBook", () => {
         rows(homeRow),
       ],
     });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
 
@@ -189,7 +191,7 @@ describe("AddressBook", () => {
         },
       },
     });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
 
     await fireEvent.press(
       await screen.findByRole("button", { name: "Make Office the default" }),
@@ -205,7 +207,7 @@ describe("AddressBook", () => {
 
   it("never shows an Address's coordinates", async () => {
     const client = fakeClient({ customer_addresses: rows(homeRow, officeRow, gymRow) });
-    await render(<AddressBook client={client} />);
+    await render(<AddressBook client={client} maps={{ kind: "unconfigured" }} />);
     await screen.findByText("Gym");
 
     for (const { latitude, longitude } of [homeRow, officeRow, gymRow]) {

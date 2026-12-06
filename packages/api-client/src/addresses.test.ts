@@ -61,7 +61,11 @@ const home = {
   formattedAddress: "12 Jupiter St, Makati",
   unit: "Unit 4B",
   landmark: "Green gate",
-  arrivalContact: { kind: "someone" as const, name: "Mila Santos", phone: "+639171234567" },
+  arrivalContact: {
+    kind: "someone" as const,
+    name: "Mila Santos",
+    phone: "+639171234567",
+  },
   isDefault: true,
 };
 const office = {
@@ -218,7 +222,11 @@ describe("saveAddress", () => {
     formattedAddress: null,
     unit: null,
     landmark: null,
-    arrivalContact: { kind: "someone" as const, name: "Front desk", phone: "(02) 8123 4567" },
+    arrivalContact: {
+      kind: "someone" as const,
+      name: "Front desk",
+      phone: "(02) 8123 4567",
+    },
   };
 
   it("adds an Address with the Arrival contact phone in E.164, landlines allowed, and reads the list back", async () => {
@@ -250,7 +258,10 @@ describe("saveAddress", () => {
     await saveAddress(client, { ...draft, arrivalContact: { kind: "customer" } });
     expect(rpc).toHaveBeenCalledWith(
       "save_address",
-      expect.objectContaining({ arrival_contact_name: null, arrival_contact_phone: null }),
+      expect.objectContaining({
+        arrival_contact_name: null,
+        arrival_contact_phone: null,
+      }),
     );
   });
 
@@ -264,7 +275,11 @@ describe("saveAddress", () => {
       ...draft,
       id: HOME_ID,
       formattedAddress: "12 Jupiter St, Makati",
-      arrivalContact: { kind: "someone" as const, name: "Mila Santos", phone: "0917 123 4567" },
+      arrivalContact: {
+        kind: "someone" as const,
+        name: "Mila Santos",
+        phone: "0917 123 4567",
+      },
     });
     expect(rpc).toHaveBeenCalledWith(
       "save_address",

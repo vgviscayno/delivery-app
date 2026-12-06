@@ -8,7 +8,7 @@ import {
 import type { DeliveryAreaAnswer } from "./delivery-area";
 import type { AddressMatch } from "./mapbox";
 
-export type StreetAddress =
+type StreetAddress =
   | { readonly kind: "street"; readonly text: string }
   | { readonly kind: "none" };
 
@@ -99,7 +99,11 @@ export type AddressEntryEvent =
     }
   | { readonly type: "checkRetried" }
   | { readonly type: "continued" }
-  | { readonly type: "lookupAnswered"; readonly pin: LatLng; readonly address: StreetAddress }
+  | {
+      readonly type: "lookupAnswered";
+      readonly pin: LatLng;
+      readonly address: StreetAddress;
+    }
   | { readonly type: "lookupFailed"; readonly pin: LatLng }
   | { readonly type: "lookupRetried" }
   | { readonly type: "back" }
@@ -160,21 +164,40 @@ export function backLeaves(state: AddressEntry): boolean {
   return step.name === "search" || (step.name === "pin" && target.kind === "saved");
 }
 
+type SearchStep = Extract<Step, { readonly name: "search" }>;
+type PinStep = Extract<Step, { readonly name: "pin" }>;
+
 export function reduce(state: AddressEntry, event: AddressEntryEvent): AddressEntry {
   const { step } = state;
+  switch (step.name) {
+    case "search":
+      return onSearch(state, step, event);
+    case "pin":
+      return onPin(state, step, event);
+    case "details":
+      return onDetails(state, step, event);
+  }
+}
+
+function onSearch(
+  state: AddressEntry,
+  step: SearchStep,
+  event: AddressEntryEvent,
+): AddressEntry {
   switch (event.type) {
     case "queryChanged":
-      if (step.name !== "search") return state;
-      return { ...state, step: { name: "search", query: event.query, results: { kind: "idle" } } };
+      return {
+        ...state,
+        step: { name: "search", query: event.query, results: { kind: "idle" } },
+      };
     case "searchPressed":
-      if (!canSearch(state) || step.name !== "search") return state;
+      if (!canSearch(state)) return state;
       return {
         ...state,
         step: { ...step, results: { kind: "searching", query: step.query.trim() } },
       };
     case "searchAnswered":
     case "searchFailed": {
-      if (step.name !== "search") return state;
       const { results } = step;
       if (results.kind !== "searching" || results.query !== event.query) return state;
       return {
@@ -188,56 +211,77 @@ export function reduce(state: AddressEntry, event: AddressEntryEvent): AddressEn
         },
       };
     }
-    case "resultChosen":
-      if (step.name !== "search") return state;
-      return place(
-        {
-          ...state,
-          known: {
-            kind: "known",
-            pin: event.match.pin,
-            address: { kind: "street", text: event.match.formattedAddress },
-          },
-        },
-        event.match.pin,
-      );
+    case "resultChosen": {
+      const { pin, formattedAddress } = event.match;
+      const known: KnownAddress = {
+        kind: "known",
+        pin,
+        address: { kind: "street", text: formattedAddress },
+      };
+      return place({ ...state, known }, pin);
+    }
     case "searchSkipped":
-      if (step.name !== "search") return state;
       return { ...state, step: { name: "pin", placement: { kind: "none" } } };
+    default:
+      return state;
+  }
+}
+
+function onPin(
+  state: AddressEntry,
+  step: PinStep,
+  event: AddressEntryEvent,
+): AddressEntry {
+  const { placement } = step;
+  switch (event.type) {
     case "pinPlaced":
-      if (step.name !== "pin") return state;
       return place(state, event.at);
     case "checkRetried":
-      if (step.name !== "pin" || step.placement.kind !== "placed") return state;
-      if (step.placement.check.kind !== "unavailable") return state;
-      return place(state, step.placement.at);
+      if (placement.kind !== "placed" || placement.check.kind !== "unavailable")
+        return state;
+      return place(state, placement.at);
     case "checkAnswered": {
-      if (step.name !== "pin" || step.placement.kind !== "placed") return state;
-      const { check } = step.placement;
+      if (placement.kind !== "placed") return state;
+      const { check } = placement;
       if (check.kind !== "checking" || check.placement !== event.placement) return state;
       return {
         ...state,
-        step: { name: "pin", placement: { ...step.placement, check: event.answer } },
+        step: { name: "pin", placement: { ...placement, check: event.answer } },
       };
     }
-    case "continued": {
-      if (step.name !== "pin" || step.placement.kind !== "placed") return state;
-      if (step.placement.check.kind !== "inside") return state;
-      const pin = step.placement.at;
-      const { known } = state;
-      return {
-        ...state,
-        step: {
-          name: "details",
-          pin,
-          save: { kind: "idle" },
-          lookup:
-            known.kind === "known" && samePin(known.pin, pin)
-              ? { kind: "found", address: known.address }
-              : { kind: "looking" },
-        },
-      };
-    }
+    case "continued":
+      if (placement.kind !== "placed" || placement.check.kind !== "inside") return state;
+      return arriveAtDetails(state, placement.at);
+    case "back":
+      if (backLeaves(state)) return state;
+      return { ...state, step: { name: "search", query: "", results: { kind: "idle" } } };
+    default:
+      return state;
+  }
+}
+
+function arriveAtDetails(state: AddressEntry, pin: LatLng): AddressEntry {
+  const { known } = state;
+  return {
+    ...state,
+    step: {
+      name: "details",
+      pin,
+      save: { kind: "idle" },
+      lookup:
+        known.kind === "known" && samePin(known.pin, pin)
+          ? { kind: "found", address: known.address }
+          : { kind: "looking" },
+    },
+  };
+}
+
+function onDetails(
+  state: AddressEntry,
+  step: Details,
+  event: AddressEntryEvent,
+): AddressEntry {
+  switch (event.type) {
     case "lookupAnswered":
       if (!isLookingAt(step, event.pin)) return state;
       return {
@@ -249,56 +293,69 @@ export function reduce(state: AddressEntry, event: AddressEntryEvent): AddressEn
       if (!isLookingAt(step, event.pin)) return state;
       return { ...state, step: { ...step, lookup: { kind: "failed" } } };
     case "lookupRetried":
-      if (step.name !== "details" || step.lookup.kind !== "failed") return state;
+      if (step.lookup.kind !== "failed") return state;
       return { ...state, step: { ...step, lookup: { kind: "looking" } } };
     case "back":
-      if (backLeaves(state)) return state;
-      if (step.name === "pin") {
-        return { ...state, step: { name: "search", query: "", results: { kind: "idle" } } };
-      }
-      if (step.name === "details") {
-        return {
-          ...state,
-          step: {
-            name: "pin",
-            placement: { kind: "placed", at: step.pin, check: { kind: "inside" } },
-          },
-        };
-      }
-      return state;
+      return {
+        ...state,
+        step: {
+          name: "pin",
+          placement: { kind: "placed", at: step.pin, check: { kind: "inside" } },
+        },
+      };
+    case "savePressed":
+      return pressSave(state, step);
+    case "saveFailed":
+      if (step.save.kind !== "saving") return state;
+      return {
+        ...state,
+        step: { ...step, save: { kind: "failed", message: event.message } },
+      };
+    default:
+      if (step.save.kind === "saving") return state;
+      return withFields(state, editFields(state.fields, event));
+  }
+}
+
+function withFields(state: AddressEntry, fields: Fields): AddressEntry {
+  return fields === state.fields ? state : { ...state, fields };
+}
+
+function pressSave(state: AddressEntry, step: Details): AddressEntry {
+  if (step.lookup.kind !== "found" || step.save.kind === "saving") return state;
+  const save: Save =
+    Object.keys(detailsProblems(state)).length > 0
+      ? { kind: "invalid" }
+      : { kind: "saving", draft: draftOf(state, step.pin, step.lookup.address) };
+  return { ...state, step: { ...step, save } };
+}
+
+function editFields(fields: Fields, event: AddressEntryEvent): Fields {
+  const { contact } = fields;
+  switch (event.type) {
     case "labelChanged":
-      return edit(state, { label: event.label });
+      return { ...fields, label: event.label };
     case "unitChanged":
-      return edit(state, { unit: event.unit });
+      return { ...fields, unit: event.unit };
     case "landmarkChanged":
-      return edit(state, { landmark: event.landmark });
+      return { ...fields, landmark: event.landmark };
     case "contactChosen":
-      if (state.fields.contact.kind === event.kind) return state;
-      return edit(state, {
+      if (contact.kind === event.kind) return fields;
+      return {
+        ...fields,
         contact:
           event.kind === "someone"
             ? { kind: "someone", name: "", phone: "" }
             : { kind: "customer" },
-      });
+      };
     case "contactNameChanged":
-      if (state.fields.contact.kind !== "someone") return state;
-      return edit(state, { contact: { ...state.fields.contact, name: event.name } });
+      if (contact.kind !== "someone") return fields;
+      return { ...fields, contact: { ...contact, name: event.name } };
     case "contactPhoneChanged":
-      if (state.fields.contact.kind !== "someone") return state;
-      return edit(state, { contact: { ...state.fields.contact, phone: event.phone } });
-    case "savePressed": {
-      if (step.name !== "details" || !canSave(state)) return state;
-      if (step.lookup.kind !== "found") return state;
-      const problems = detailsProblems(state);
-      const save: Save =
-        Object.keys(problems).length > 0
-          ? { kind: "invalid" }
-          : { kind: "saving", draft: draftOf(state, step.pin, step.lookup.address) };
-      return { ...state, step: { ...step, save } };
-    }
-    case "saveFailed":
-      if (step.name !== "details" || step.save.kind !== "saving") return state;
-      return { ...state, step: { ...step, save: { kind: "failed", message: event.message } } };
+      if (contact.kind !== "someone") return fields;
+      return { ...fields, contact: { ...contact, phone: event.phone } };
+    default:
+      return fields;
   }
 }
 
@@ -352,21 +409,12 @@ function place(state: AddressEntry, at: LatLng): AddressEntry {
   };
 }
 
-function isLookingAt(
-  step: Step,
-  pin: LatLng,
-): step is Details {
-  return step.name === "details" && step.lookup.kind === "looking" && samePin(step.pin, pin);
+function isLookingAt(step: Details, pin: LatLng): boolean {
+  return step.lookup.kind === "looking" && samePin(step.pin, pin);
 }
 
 function samePin(a: LatLng, b: LatLng): boolean {
   return a.latitude === b.latitude && a.longitude === b.longitude;
-}
-
-function edit(state: AddressEntry, change: Partial<Fields>): AddressEntry {
-  const { step } = state;
-  if (step.name === "details" && step.save.kind === "saving") return state;
-  return { ...state, fields: { ...state.fields, ...change } };
 }
 
 function draftOf(state: AddressEntry, pin: LatLng, address: StreetAddress): AddressDraft {

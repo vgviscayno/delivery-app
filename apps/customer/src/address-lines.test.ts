@@ -32,9 +32,11 @@ describe("addressLines", () => {
   });
 
   it("says the driver will call the customer when the Address names no Arrival contact", () => {
-    expect(addressLines({ ...home, arrivalContact: { kind: "customer" } })).toMatchObject({
-      arrivalContact: "The driver will call you.",
-    });
+    expect(addressLines({ ...home, arrivalContact: { kind: "customer" } })).toMatchObject(
+      {
+        arrivalContact: "The driver will call you.",
+      },
+    );
   });
 
   it("never shows the pin's coordinates", () => {

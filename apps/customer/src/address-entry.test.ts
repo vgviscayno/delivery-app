@@ -40,10 +40,12 @@ describe("adding an Address", () => {
 describe("searching", () => {
   it("searches only once there is something to search for", () => {
     expect(canSearch(startAdding())).toBe(false);
-    expect(canSearch(run(startAdding(), { type: "queryChanged", query: "  " }))).toBe(false);
-    expect(canSearch(run(startAdding(), { type: "queryChanged", query: "Jupiter" }))).toBe(
-      true,
+    expect(canSearch(run(startAdding(), { type: "queryChanged", query: "  " }))).toBe(
+      false,
     );
+    expect(
+      canSearch(run(startAdding(), { type: "queryChanged", query: "Jupiter" })),
+    ).toBe(true);
   });
 
   it("asks for the typed query when Search is pressed, and shows what came back", () => {
@@ -151,7 +153,11 @@ describe("placing the pin", () => {
     const outside = run(
       onMap,
       { type: "pinPlaced", at: gate },
-      { type: "checkAnswered", placement: 1, answer: { kind: "outside", overByMeters: 300 } },
+      {
+        type: "checkAnswered",
+        placement: 1,
+        answer: { kind: "outside", overByMeters: 300 },
+      },
     );
     const failed = run(
       onMap,
@@ -186,7 +192,11 @@ describe("arriving at details", () => {
     { type: "searchAnswered", query: "12 Jupiter", matches: [jupiter] },
     { type: "resultChosen", match: jupiter },
   );
-  const inside = { type: "checkAnswered", placement: 1, answer: { kind: "inside" } } as const;
+  const inside = {
+    type: "checkAnswered",
+    placement: 1,
+    answer: { kind: "inside" },
+  } as const;
 
   it("keeps the chosen result's address when the pin was confirmed unmoved, with no lookup", () => {
     const details = run(searched, inside, { type: "continued" });
@@ -219,7 +229,9 @@ describe("arriving at details", () => {
       pin: corner,
       address: { kind: "none" },
     });
-    expect(found.step).toMatchObject({ lookup: { kind: "found", address: { kind: "none" } } });
+    expect(found.step).toMatchObject({
+      lookup: { kind: "found", address: { kind: "none" } },
+    });
   });
 
   it("does not look up again after going back without moving the pin", () => {
@@ -228,7 +240,11 @@ describe("arriving at details", () => {
       { type: "pinPlaced", at: corner },
       { type: "checkAnswered", placement: 2, answer: { kind: "inside" } },
       { type: "continued" },
-      { type: "lookupAnswered", pin: corner, address: { kind: "street", text: "1 Mars St" } },
+      {
+        type: "lookupAnswered",
+        pin: corner,
+        address: { kind: "street", text: "1 Mars St" },
+      },
       { type: "back" },
     );
     expect(again.step).toEqual({
@@ -364,7 +380,11 @@ describe("details", () => {
         kind: "saving",
         draft: {
           formattedAddress: null,
-          arrivalContact: { kind: "someone", name: "Front desk", phone: "(02) 8123 4567" },
+          arrivalContact: {
+            kind: "someone",
+            name: "Front desk",
+            phone: "(02) 8123 4567",
+          },
         },
       },
     });

@@ -7,16 +7,22 @@ import {
   setDefaultAddress,
 } from "@courier/api-client";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { AddressEntry, type EntryStart } from "./AddressEntry";
 import { addressLines } from "./address-lines";
 import { customerMessage } from "./customer-message";
 import { formStyles } from "./form";
+import type { MapSetup } from "./mapbox";
 import { useLoaded } from "./use-loaded";
 
-export function AddressBook({ client }: { client: CourierClient }) {
+type Entry = { readonly kind: "closed" } | EntryStart;
+
+export function AddressBook({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const [addresses, setAddresses, reload] = useLoaded(client, fetchAddresses);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [entry, setEntry] = useState<Entry>({ kind: "closed" });
+  const close = () => setEntry({ kind: "closed" });
 
   const change = async (attempt: () => Promise<Address[]>) => {
     setNotice(undefined);
@@ -61,6 +67,7 @@ export function AddressBook({ client }: { client: CourierClient }) {
             key={address.id}
             address={address}
             pending={pending}
+            onEdit={() => setEntry({ kind: "editing", address })}
             onMakeDefault={() => void change(() => setDefaultAddress(client, address.id))}
             onDelete={() => confirmDelete(address)}
           />
@@ -71,6 +78,26 @@ export function AddressBook({ client }: { client: CourierClient }) {
           {notice}
         </Text>
       ) : null}
+      <Action
+        label="Add address"
+        disabled={pending}
+        onPress={() => setEntry({ kind: "adding" })}
+      />
+      {entry.kind === "closed" ? null : (
+        <Modal visible animationType="slide" onRequestClose={close}>
+          <AddressEntry
+            client={client}
+            maps={maps}
+            start={entry}
+            onSaved={(saved) => {
+              setNotice(undefined);
+              setAddresses(saved);
+              close();
+            }}
+            onClose={close}
+          />
+        </Modal>
+      )}
     </View>
   );
 }
@@ -78,11 +105,13 @@ export function AddressBook({ client }: { client: CourierClient }) {
 function AddressCard({
   address,
   pending,
+  onEdit,
   onMakeDefault,
   onDelete,
 }: {
   address: Address;
   pending: boolean;
+  onEdit: () => void;
   onMakeDefault: () => void;
   onDelete: () => void;
 }) {
@@ -98,6 +127,12 @@ function AddressCard({
       {lines.unit ? <Text>{lines.unit}</Text> : null}
       <Text style={formStyles.hint}>{lines.arrivalContact}</Text>
       <View style={styles.actions}>
+        <Action
+          label="Edit"
+          accessibilityLabel={`Edit ${lines.label}`}
+          disabled={pending}
+          onPress={onEdit}
+        />
         {address.isDefault ? null : (
           <Action
             label="Make default"

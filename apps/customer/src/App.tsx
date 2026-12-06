@@ -21,6 +21,7 @@ import { AccountTab } from "./AccountTab";
 import { readAppBackend } from "./backend";
 import { customerMessage } from "./customer-message";
 import { sessionStorage } from "./device-storage";
+import { type MapSetup, mapSetup } from "./mapbox";
 import { ShopTab } from "./ShopTab";
 import { SignIn } from "./SignIn";
 import { type Tab, Tabs } from "./Tabs";
@@ -31,7 +32,10 @@ export function App() {
     try {
       const { backend, mapboxToken } = readAppBackend();
       if (mapboxToken) Mapbox.setAccessToken(mapboxToken);
-      return { client: createCourierClient(backend, { sessionStorage }) };
+      return {
+        client: createCourierClient(backend, { sessionStorage }),
+        maps: mapSetup(mapboxToken, fetch),
+      };
     } catch (error) {
       return { error: messageOf(error) };
     }
@@ -45,7 +49,7 @@ export function App() {
         {"error" in setup ? (
           <Text style={styles.error}>{setup.error}</Text>
         ) : (
-          <Session client={setup.client} />
+          <Session client={setup.client} maps={setup.maps} />
         )}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -58,7 +62,7 @@ type SessionState =
 
 const REFUSED_NOTICE = "This account cannot use the customer app.";
 
-function Session({ client }: { client: CourierClient }) {
+function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const [session, setSession] = useState<SessionState>({ status: "checking" });
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Shop");
@@ -153,6 +157,7 @@ function Session({ client }: { client: CourierClient }) {
       ) : (
         <AccountTab
           client={client}
+          maps={maps}
           account={session.account}
           onAccountChange={(account) => setSession({ status: "customer", account })}
           signingOut={busy}
