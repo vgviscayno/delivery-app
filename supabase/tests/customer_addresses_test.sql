@@ -5,7 +5,7 @@
 -- Only the owner reads or changes them.
 
 begin;
-select plan(27);
+select plan(30);
 
 select set_config('t.lia', tests.create_user('customer')::text, true);
 
@@ -266,6 +266,23 @@ select throws_ok(
 select throws_ok(
   $$ select public.save_address(null, 'Work', 14.5, 121.0, null, null, null, 'Ben', '+12025550123') $$,
   '23514', null, 'an Arrival contact phone is Philippine');
+select set_config('t.ben_shop', public.save_address(
+  id => null, label => 'Shop', latitude => 14.66, longitude => 121.06,
+  formatted_address => null, unit => null, landmark => null,
+  arrival_contact_name => null, arrival_contact_phone => null
+)::text, true);
+select results_eq(
+  $$ select arrival_contact_name, arrival_contact_phone from public.customer_addresses()
+     where id = current_setting('t.ben_shop')::uuid $$,
+  $$ values (null::text, null::text) $$,
+  'an Address may name no Arrival contact, so the driver calls the customer'
+);
+select throws_ok(
+  $$ select public.save_address(null, 'Work', 14.5, 121.0, null, null, null, 'Ben', null) $$,
+  '23514', null, 'an Arrival contact named without a phone cannot be rung');
+select throws_ok(
+  $$ select public.save_address(null, 'Work', 14.5, 121.0, null, null, null, null, '+639170000002') $$,
+  '23514', null, 'an Arrival contact phone without a name says nobody to ask for');
 reset role;
 
 -- Two saves racing for a customer's first Address could each see no default and both
