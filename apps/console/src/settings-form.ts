@@ -26,10 +26,7 @@ export function formFromSettings(settings: ShopSettings): SettingsForm {
   return {
     sameDayCutoffBufferMinutes: String(settings.sameDayCutoffBufferMinutes),
     deliveryRadiusKm: String(settings.deliveryRadiusMeters / 1000),
-    deliveryFeePesos:
-      settings.deliveryFeeCentavos === null
-        ? ""
-        : (settings.deliveryFeeCentavos / 100).toFixed(2),
+    deliveryFeePesos: (settings.deliveryFeeCentavos / 100).toFixed(2),
     shopPhone: settings.shopPhone ?? "",
     endOfDay: settings.endOfDay,
     darkThresholdMinutes: String(settings.darkThresholdMinutes),
@@ -43,7 +40,7 @@ export function readSettingsForm(form: SettingsForm): SettingsFormResult {
       parseWholeNumber(form.sameDayCutoffBufferMinutes, 0, 720),
     ),
     deliveryRadiusKm: notEmpty(parseKilometres(form.deliveryRadiusKm)),
-    deliveryFeePesos: parsePesos(form.deliveryFeePesos),
+    deliveryFeePesos: notEmpty(parsePesos(form.deliveryFeePesos)),
     shopPhone: parseShopPhone(form.shopPhone),
     endOfDay: notEmpty(parseTime(form.endOfDay)),
     darkThresholdMinutes: notEmpty(parseWholeNumber(form.darkThresholdMinutes, 1, 120)),

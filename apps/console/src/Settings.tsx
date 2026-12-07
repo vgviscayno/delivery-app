@@ -153,7 +153,7 @@ export function RulesSection() {
           "deliveryFeePesos",
           "Delivery fee (₱)",
           { inputMode: "decimal" },
-          "Blank until agreed.",
+          "Charged on every Order.",
         )}
         {field(
           "deliveryRadiusKm",

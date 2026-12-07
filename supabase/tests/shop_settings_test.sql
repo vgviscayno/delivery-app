@@ -2,7 +2,7 @@
 -- `public.shop_settings()`; only an active dispatcher changes them.
 
 begin;
-select plan(14);
+select plan(15);
 
 select set_config('t.customer', tests.create_user('customer')::text, true);
 
@@ -74,6 +74,11 @@ select throws_ok(
   'the Delivery area always has a delivery radius'
 );
 select throws_ok(
+  $$ select public.update_shop_settings(30, 5000, null, '+639171234567', '16:00', 10, '10:00') $$,
+  '23502', null,
+  'every Delivery is charged a Delivery fee'
+);
+select throws_ok(
   $$ select public.update_shop_settings(30, 5000, 50.5, '+639171234567', '16:00', 10, '10:00') $$,
   '42883', null,
   'a Delivery fee in fractions of a centavo is not whole centavos'
@@ -84,7 +89,7 @@ select throws_ok(
   'a Shop phone in local format is refused; it is stored as E.164'
 );
 select lives_ok(
-  $$ select public.update_shop_settings(30, 5000, null, null, '16:00', 10, null) $$,
+  $$ select public.update_shop_settings(30, 5000, 5000, null, '16:00', 10, null) $$,
   'settings with no agreed value may be left empty'
 );
 reset role;
