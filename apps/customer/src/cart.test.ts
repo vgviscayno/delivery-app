@@ -7,7 +7,9 @@ import {
   checkLine,
   EMPTY_CART,
   putLine,
+  rateOf,
   refreshCart,
+  refusalFlags,
   removeLine,
   startingAmount,
 } from "./cart";
@@ -113,7 +115,7 @@ describe("checking a line against the catalog as it stands", () => {
 
   it("takes a lower price without asking", () => {
     expect(checkLine(line, priced(110000))).toEqual({
-      kind: "repriced",
+      kind: "price_fell",
       rateCentavos: 110000,
     });
   });
@@ -180,5 +182,31 @@ describe("refreshing the cart when checkout opens", () => {
     expect(refreshCart(cart, [tocino, ribeye]).flags).toEqual({
       longganisa: { kind: "unavailable" },
     });
+  });
+});
+
+describe("flagging the lines the server refused", () => {
+  const cart = putLine(putLine(EMPTY_CART, tocino, 2), ribeye, 375);
+
+  it("flags sold-out and dearer lines the way the refresh does, and leaves the rest", () => {
+    expect(
+      refusalFlags(cart, [
+        { kind: "today_closed" },
+        { kind: "unavailable", productId: "tocino" },
+        { kind: "price_rose", productId: "ribeye", rateCentavos: 130000 },
+        { kind: "unavailable", productId: "removed-since" },
+      ]),
+    ).toEqual({
+      tocino: { kind: "unavailable" },
+      ribeye: { kind: "price_rose", rateCentavos: 130000 },
+    });
+  });
+
+  it("drops a rise the cart already shows", () => {
+    expect(
+      refusalFlags(cart, [
+        { kind: "price_rose", productId: "ribeye", rateCentavos: rateOf(ribeye.price) },
+      ]),
+    ).toEqual({});
   });
 });

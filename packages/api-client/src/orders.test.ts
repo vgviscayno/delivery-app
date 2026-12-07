@@ -2,7 +2,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ADDRESS_GONE } from "./addresses.js";
 import type { CourierClient } from "./client.js";
-import { fetchOrder, submitOrder } from "./orders.js";
+import { fetchOrder, type OrderSubmission, submitOrder } from "./orders.js";
 
 const ORDER = "0e000000-0000-4000-8000-000000000001";
 const HOME = "ad000000-0000-4000-8000-000000000001";
@@ -22,12 +22,12 @@ function fakeClient({
   return { client: fromPartial<CourierClient>({ functions, rpc }), functions, rpc };
 }
 
-const submission = {
+const submission: OrderSubmission = {
   idempotencyKey: KEY,
   addressId: HOME,
   lines: [
-    { productId: TAPA, amount: 2, rateCentavos: 28000 },
-    { productId: RIBEYE, amount: 500, rateCentavos: 115033 },
+    { productId: TAPA, priceType: "per_unit", amount: 2, rateCentavos: 28000 },
+    { productId: RIBEYE, priceType: "per_weight", amount: 500, rateCentavos: 115033 },
   ],
 };
 
@@ -44,8 +44,13 @@ describe("submitOrder", () => {
         idempotency_key: KEY,
         address_id: HOME,
         lines: [
-          { product_id: TAPA, amount: 2, rate_centavos: 28000 },
-          { product_id: RIBEYE, amount: 500, rate_centavos: 115033 },
+          { product_id: TAPA, price_type: "per_unit", amount: 2, rate_centavos: 28000 },
+          {
+            product_id: RIBEYE,
+            price_type: "per_weight",
+            amount: 500,
+            rate_centavos: 115033,
+          },
         ],
       },
     });
@@ -163,7 +168,7 @@ describe("fetchOrder", () => {
     const { client, rpc } = fakeClient({
       rpcs: {
         customer_order: { data: [orderRow], error: null },
-        customer_order_lines: { data: lineRows, error: null },
+        customer_line_items: { data: lineRows, error: null },
       },
     });
 
@@ -198,22 +203,20 @@ describe("fetchOrder", () => {
       ],
     });
     expect(rpc).toHaveBeenCalledWith("customer_order", { order_id: ORDER });
-    expect(rpc).toHaveBeenCalledWith("customer_order_lines", { order_id: ORDER });
+    expect(rpc).toHaveBeenCalledWith("customer_line_items", { order_id: ORDER });
   });
 
   it("refuses a line item the server sent without its rate", async () => {
     const { client } = fakeClient({
       rpcs: {
         customer_order: { data: [orderRow], error: null },
-        customer_order_lines: {
+        customer_line_items: {
           data: [{ ...lineRows[1], price_per_kg_centavos: null }],
           error: null,
         },
       },
     });
 
-    await expect(fetchOrder(client, ORDER)).rejects.toThrow(
-      /customer_order_lines failed/,
-    );
+    await expect(fetchOrder(client, ORDER)).rejects.toThrow(/customer_line_items failed/);
   });
 });

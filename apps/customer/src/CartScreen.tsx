@@ -34,13 +34,14 @@ import {
   lineTotalLabel,
   rateOf,
   refreshCart,
+  refusalFlags,
   removeLine,
 } from "./cart";
 import { customerMessage } from "./customer-message";
 import type { MapSetup } from "./mapbox";
 import { type Loaded, useLoaded } from "./use-loaded";
 
-export interface CartScreenProps {
+interface CartScreenProps {
   readonly client: CourierClient;
   readonly maps: MapSetup;
   readonly cart: Cart;
@@ -94,6 +95,7 @@ export function CartScreen({
         addressId: address.id,
         lines: cart.map((line) => ({
           productId: line.productId,
+          priceType: line.price.type,
           amount: line.amount,
           rateCentavos: rateOf(line.price),
         })),
@@ -271,19 +273,10 @@ function lineFlags(
   products: readonly Product[] | null,
   refused: readonly SubmitFailure[],
 ): LineFlags {
-  const flags: Record<string, LineFlag> = products
-    ? { ...refreshCart(cart, products).flags }
-    : {};
-  for (const failure of refused) {
-    if (failure.kind === "today_closed") continue;
-    const line = cart.find((candidate) => candidate.productId === failure.productId);
-    if (!line) continue;
-    if (failure.kind === "unavailable") flags[line.productId] = failure;
-    else if (rateOf(line.price) < failure.rateCentavos) {
-      flags[line.productId] = { kind: "price_rose", rateCentavos: failure.rateCentavos };
-    }
-  }
-  return flags;
+  return {
+    ...(products ? refreshCart(cart, products).flags : {}),
+    ...refusalFlags(cart, refused),
+  };
 }
 
 function AddressPicker({

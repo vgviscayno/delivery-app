@@ -17,18 +17,20 @@ interface Saved {
 
 export interface CartStore {
   load(userId: string): Promise<SavedCart>;
+  fresh(): SavedCart;
   save(userId: string, cart: SavedCart): Promise<void>;
   clear(): Promise<void>;
 }
 
 export function createCartStore(storage: AsyncStorage, mintKey: () => string): CartStore {
+  const fresh = (): SavedCart => ({ lines: EMPTY_CART, idempotencyKey: mintKey() });
   return {
     async load(userId) {
       const saved = parseSaved(await storage.getItem(KEY).catch(() => null));
-      if (saved?.owner !== userId)
-        return { lines: EMPTY_CART, idempotencyKey: mintKey() };
+      if (saved?.owner !== userId) return fresh();
       return { lines: saved.lines, idempotencyKey: saved.idempotencyKey ?? mintKey() };
     },
+    fresh,
     save(userId, cart) {
       const saved: Saved = { owner: userId, ...cart };
       return storage.setItem(KEY, JSON.stringify(saved));

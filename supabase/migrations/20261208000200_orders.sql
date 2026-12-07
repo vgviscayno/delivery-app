@@ -45,7 +45,7 @@ create table app.deliveries (
 comment on table app.deliveries is
   'Getting one Order to its Delivery address. Created with the Order, one to one.';
 
-create table app.order_lines (
+create table app.line_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references app.orders (id),
   line_number integer not null,
@@ -55,13 +55,13 @@ create table app.order_lines (
   unit_price_centavos integer,
   price_per_kg_centavos integer,
   tolerance_grams integer,
-  quantity integer constraint order_lines_quantity_positive check (quantity > 0),
+  quantity integer constraint line_items_quantity_positive check (quantity > 0),
   estimated_weight_grams integer
-    constraint order_lines_estimate_positive check (estimated_weight_grams > 0),
+    constraint line_items_estimate_positive check (estimated_weight_grams > 0),
   packed_weight_grams integer
-    constraint order_lines_packed_positive check (packed_weight_grams > 0),
-  constraint order_lines_line_number_unique unique (order_id, line_number),
-  constraint order_lines_inputs_match_type check (
+    constraint line_items_packed_positive check (packed_weight_grams > 0),
+  constraint line_items_line_number_unique unique (order_id, line_number),
+  constraint line_items_inputs_match_type check (
     case price_type
       when 'per_unit' then
         unit_price_centavos is not null
@@ -80,17 +80,17 @@ create table app.order_lines (
   )
 );
 
-comment on table app.order_lines is
+comment on table app.line_items is
   'An Order''s line items: the inputs to its price as they stood at submission. Totals are derived by app.priced_lines.';
-comment on column app.order_lines.product_id is
+comment on column app.line_items.product_id is
   'The Product it was copied from. A reference only: the line reads its own copy.';
 
 alter table app.orders enable row level security;
 alter table app.deliveries enable row level security;
-alter table app.order_lines enable row level security;
+alter table app.line_items enable row level security;
 
-revoke all on table app.orders, app.deliveries, app.order_lines from public;
-grant select, insert, update, delete on table app.orders, app.deliveries, app.order_lines to service_role;
+revoke all on table app.orders, app.deliveries, app.line_items from public;
+grant select, insert, update, delete on table app.orders, app.deliveries, app.line_items to service_role;
 
 create or replace function app.priced_lines(order_id uuid)
 returns table (
@@ -131,7 +131,7 @@ as $$
     t.final,
     t.final - t.provisional,
     l.packed_weight_grams - l.estimated_weight_grams
-  from app.order_lines l
+  from app.line_items l
   cross join lateral (
     select
       case l.price_type
@@ -153,16 +153,24 @@ comment on function app.priced_lines(uuid) is
 revoke execute on function app.priced_lines(uuid) from public;
 
 create or replace function app.submitted_lines(lines jsonb)
-returns table (line_number integer, product_id uuid, amount integer, rate_centavos integer)
+returns table (
+  line_number integer,
+  product_id uuid,
+  price_type text,
+  amount integer,
+  rate_centavos integer
+)
 language sql
 immutable
 set search_path = ''
 as $$
-  select line.line_number::integer, line.product_id, line.amount, line.rate_centavos
+  select
+    line.line_number::integer, line.product_id, line.price_type, line.amount,
+    line.rate_centavos
   from rows from (
     jsonb_to_recordset(submitted_lines.lines)
-      as (product_id uuid, amount integer, rate_centavos integer)
-  ) with ordinality as line (product_id, amount, rate_centavos, line_number)
+      as (product_id uuid, price_type text, amount integer, rate_centavos integer)
+  ) with ordinality as line (product_id, price_type, amount, rate_centavos, line_number)
 $$;
 
 revoke execute on function app.submitted_lines(jsonb) from public;
@@ -229,7 +237,8 @@ begin
     select
       line.line_number,
       case
-        when p.id is null or p.deleted_at is not null or not p.available then
+        when p.id is null or p.deleted_at is not null or not p.available
+          or p.price_type::text is distinct from line.price_type then
           jsonb_build_object('kind', 'unavailable', 'product_id', line.product_id)
         when coalesce(p.unit_price_centavos, p.price_per_kg_centavos) > line.rate_centavos then
           jsonb_build_object(
@@ -276,7 +285,7 @@ begin
 
   insert into app.deliveries (order_id) values (placed);
 
-  insert into app.order_lines (
+  insert into app.line_items (
     order_id, line_number, product_id, name, price_type, unit_price_centavos,
     price_per_kg_centavos, tolerance_grams, quantity, estimated_weight_grams
   )
@@ -377,7 +386,7 @@ insert into app.access_matrix (object_name, object_kind, actor, allowed, note) v
   ('customer_order', 'function', 'dispatcher', false,
    'The console reads Orders through its own RPCs. Raises PT403.');
 
-create or replace function app.customer_order_lines(customer_id uuid, order_id uuid)
+create or replace function app.customer_line_items(customer_id uuid, order_id uuid)
 returns table (
   id uuid,
   line_number integer,
@@ -403,19 +412,19 @@ as $$
 begin
   if not exists (
     select 1 from app.orders o
-    where o.id = customer_order_lines.order_id
-      and o.customer_id = customer_order_lines.customer_id
+    where o.id = customer_line_items.order_id
+      and o.customer_id = customer_line_items.customer_id
   ) then
     raise exception 'Order not found' using errcode = 'no_data_found';
   end if;
 
-  return query select * from app.priced_lines(customer_order_lines.order_id);
+  return query select * from app.priced_lines(customer_line_items.order_id);
 end
 $$;
 
-revoke execute on function app.customer_order_lines(uuid, uuid) from public;
+revoke execute on function app.customer_line_items(uuid, uuid) from public;
 
-create or replace function public.customer_order_lines(order_id uuid)
+create or replace function public.customer_line_items(order_id uuid)
 returns table (
   id uuid,
   line_number integer,
@@ -440,22 +449,22 @@ set search_path = ''
 as $$
 begin
   return query
-    select * from app.customer_order_lines(app.require_active_customer(), customer_order_lines.order_id);
+    select * from app.customer_line_items(app.require_active_customer(), customer_line_items.order_id);
 end
 $$;
 
-comment on function public.customer_order_lines(uuid) is
+comment on function public.customer_line_items(uuid) is
   'The line items of one of the signed-in customer''s own Orders, with their totals. Another''s is not found. Active customers only.';
 
-revoke execute on function public.customer_order_lines(uuid) from public, anon;
-grant execute on function public.customer_order_lines(uuid) to authenticated, service_role;
+revoke execute on function public.customer_line_items(uuid) from public, anon;
+grant execute on function public.customer_line_items(uuid) to authenticated, service_role;
 
 insert into app.access_matrix (object_name, object_kind, actor, allowed, note) values
-  ('customer_order_lines', 'function', 'anon', false,
+  ('customer_line_items', 'function', 'anon', false,
    'Nobody is signed in, so there is no Order of theirs to read. Not granted.'),
-  ('customer_order_lines', 'function', 'customer', true,
+  ('customer_line_items', 'function', 'customer', true,
    'A customer reads the line items of their own Orders. Another''s is not found.'),
-  ('customer_order_lines', 'function', 'driver', false,
+  ('customer_line_items', 'function', 'driver', false,
    'Drivers place no Orders. Raises PT403.'),
-  ('customer_order_lines', 'function', 'dispatcher', false,
+  ('customer_line_items', 'function', 'dispatcher', false,
    'The console reads Orders through its own RPCs. Raises PT403.');

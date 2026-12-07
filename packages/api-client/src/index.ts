@@ -82,17 +82,11 @@ export {
   inviteDriver,
 } from "./drivers.js";
 export {
-  type DeliveryAddress,
-  type DeliveryStatus,
   fetchOrder,
   type Order,
-  type OrderLine,
-  type OrderLinePrice,
   type OrderSubmission,
-  type PrepStatus,
   type SubmitFailure,
   type SubmitResult,
-  type SubmittedLine,
   submitOrder,
 } from "./orders.js";
 export { INVALID_ACCOUNT_PHONE } from "./phone-rules.js";

@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select set_config('t.lia', tests.create_user('customer')::text, true);
 select set_config('t.ben', tests.create_user('customer')::text, true);
@@ -12,7 +12,8 @@ values ('00000000-0000-0000-0000-00000000000b', 'Ribeye', 'per_weight', 115033, 
 
 insert into app.products (id, name, price_type, unit_price_centavos, available)
 values ('00000000-0000-0000-0000-00000000000c', 'Longganisa', 'per_unit', 18000, false),
-       ('00000000-0000-0000-0000-00000000000d', 'Tocino', 'per_unit', 20000, true);
+       ('00000000-0000-0000-0000-00000000000d', 'Tocino', 'per_unit', 20000, true),
+       ('00000000-0000-0000-0000-00000000000e', 'Liempo', 'per_unit', 35000, true);
 
 select tests.authenticate_as_at(current_setting('t.lia')::uuid, '2026-12-08 09:00:00+08');
 select set_config('t.home', public.save_address(
@@ -29,8 +30,8 @@ select set_config('t.first', public.submit_order(
   idempotency_key => '11111111-1111-1111-1111-111111111111',
   address_id => current_setting('t.home')::uuid,
   lines => '[
-    {"product_id": "00000000-0000-0000-0000-00000000000a", "amount": 2, "rate_centavos": 28000},
-    {"product_id": "00000000-0000-0000-0000-00000000000b", "amount": 333, "rate_centavos": 115033}
+    {"product_id": "00000000-0000-0000-0000-00000000000a", "price_type": "per_unit", "amount": 2, "rate_centavos": 28000},
+    {"product_id": "00000000-0000-0000-0000-00000000000b", "price_type": "per_weight", "amount": 333, "rate_centavos": 115033}
   ]'
 )->>'order_id', true);
 reset role;
@@ -63,7 +64,7 @@ select public.delete_address(current_setting('t.home')::uuid);
 select results_eq(
   $$ select product_id, name, price_type, unit_price_centavos, price_per_kg_centavos,
             tolerance_grams, quantity, estimated_weight_grams, packed_weight_grams
-       from public.customer_order_lines(current_setting('t.first')::uuid) $$,
+       from public.customer_line_items(current_setting('t.first')::uuid) $$,
   $$ values
        ('00000000-0000-0000-0000-00000000000a'::uuid, 'Beef tapa 500 g'::text, 'per_unit'::text,
         28000, null::integer, null::integer, 2, null::integer, null::integer),
@@ -75,7 +76,7 @@ select results_eq(
 select results_eq(
   $$ select provisional_total_centavos, final_total_centavos, money_delta_centavos,
             weight_delta_grams
-       from public.customer_order_lines(current_setting('t.first')::uuid) $$,
+       from public.customer_line_items(current_setting('t.first')::uuid) $$,
   $$ values (56000, 56000, 0, null::integer),
             (38306, null::integer, null::integer, null::integer) $$,
   'a per-unit line is final at submission; a per-weight one is estimated, rounded to the centavo once'
@@ -109,14 +110,14 @@ set local role service_role;
 select throws_ok(
   $$ select pg_temp.submit('t.lia', '22222222-2222-2222-2222-222222222222',
        current_setting('t.ben_home')::uuid,
-       '[{"product_id": "00000000-0000-0000-0000-00000000000b", "amount": 250, "rate_centavos": 130000}]') $$,
+       '[{"product_id": "00000000-0000-0000-0000-00000000000b", "price_type": "per_weight", "amount": 250, "rate_centavos": 130000}]') $$,
   'P0002', 'Address not found',
   'an Order cannot be sent to another customer''s Address'
 );
 select throws_ok(
   $$ select pg_temp.submit('t.lia', '22222222-2222-2222-2222-222222222222',
        current_setting('t.home')::uuid,
-       '[{"product_id": "00000000-0000-0000-0000-00000000000b", "amount": 250, "rate_centavos": 130000}]') $$,
+       '[{"product_id": "00000000-0000-0000-0000-00000000000b", "price_type": "per_weight", "amount": 250, "rate_centavos": 130000}]') $$,
   'P0002', 'Address not found',
   'an Order cannot be sent to a deleted Address'
 );
@@ -124,7 +125,7 @@ select throws_ok(
 select is(
   pg_temp.submit('t.lia', '11111111-1111-1111-1111-111111111111',
     current_setting('t.home')::uuid,
-    '[{"product_id": "00000000-0000-0000-0000-00000000000b", "amount": 500, "rate_centavos": 130000}]'),
+    '[{"product_id": "00000000-0000-0000-0000-00000000000b", "price_type": "per_weight", "amount": 500, "rate_centavos": 130000}]'),
   jsonb_build_object('order_id', current_setting('t.first')::uuid),
   'submitting again with the same idempotency key returns the Order it already placed'
 );
@@ -136,10 +137,10 @@ select is(
   pg_temp.submit('t.ben', '33333333-3333-3333-3333-333333333333',
     current_setting('t.ben_home')::uuid,
     '[
-      {"product_id": "00000000-0000-0000-0000-00000000000a", "amount": 1, "rate_centavos": 28000},
-      {"product_id": "00000000-0000-0000-0000-00000000000b", "amount": 500, "rate_centavos": 115033},
-      {"product_id": "00000000-0000-0000-0000-00000000000c", "amount": 1, "rate_centavos": 18000},
-      {"product_id": "00000000-0000-0000-0000-00000000000d", "amount": 1, "rate_centavos": 25000}
+      {"product_id": "00000000-0000-0000-0000-00000000000a", "price_type": "per_unit", "amount": 1, "rate_centavos": 28000},
+      {"product_id": "00000000-0000-0000-0000-00000000000b", "price_type": "per_weight", "amount": 500, "rate_centavos": 115033},
+      {"product_id": "00000000-0000-0000-0000-00000000000c", "price_type": "per_unit", "amount": 1, "rate_centavos": 18000},
+      {"product_id": "00000000-0000-0000-0000-00000000000d", "price_type": "per_unit", "amount": 1, "rate_centavos": 25000}
     ]'),
   '{"failures": [
     {"kind": "today_closed"},
@@ -157,7 +158,7 @@ set local role service_role;
 select is(
   pg_temp.submit('t.ben', '33333333-3333-3333-3333-333333333333',
     current_setting('t.ben_home')::uuid,
-    '[{"product_id": "00000000-0000-0000-0000-00000000000d", "amount": 1, "rate_centavos": 20000}]'),
+    '[{"product_id": "00000000-0000-0000-0000-00000000000d", "price_type": "per_unit", "amount": 1, "rate_centavos": 20000}]'),
   '{"failures": [{"kind": "today_closed"}]}'::jsonb,
   'nothing is delivered on a Shop closure'
 );
@@ -169,7 +170,7 @@ set local role service_role;
 select is(
   pg_temp.submit('t.ben', '33333333-3333-3333-3333-333333333333',
     current_setting('t.ben_home')::uuid,
-    '[{"product_id": "00000000-0000-0000-0000-00000000000d", "amount": 1, "rate_centavos": 20000}]'),
+    '[{"product_id": "00000000-0000-0000-0000-00000000000d", "price_type": "per_unit", "amount": 1, "rate_centavos": 20000}]'),
   '{"failures": [{"kind": "today_closed"}]}'::jsonb,
   'nothing is delivered on a weekday the Ordering window leaves out'
 );
@@ -179,15 +180,29 @@ select app.pin_clock('2026-12-11 15:30:00+08');
 set local role service_role;
 select set_config('t.second', pg_temp.submit('t.ben', '33333333-3333-3333-3333-333333333333',
   current_setting('t.ben_home')::uuid,
-  '[{"product_id": "00000000-0000-0000-0000-00000000000d", "amount": 1, "rate_centavos": 25000}]'
+  '[{"product_id": "00000000-0000-0000-0000-00000000000d", "price_type": "per_unit", "amount": 1, "rate_centavos": 25000}]'
 )->>'order_id', true);
+reset role;
+
+update app.products
+   set price_type = 'per_weight', unit_price_centavos = null, price_per_kg_centavos = 35000,
+       weight_step_grams = 250, tolerance_grams = 50
+ where id = '00000000-0000-0000-0000-00000000000e';
+set local role service_role;
+select is(
+  pg_temp.submit('t.ben', '44444444-4444-4444-4444-444444444444',
+    current_setting('t.ben_home')::uuid,
+    '[{"product_id": "00000000-0000-0000-0000-00000000000e", "price_type": "per_unit", "amount": 2, "rate_centavos": 35000}]'),
+  '{"failures": [{"kind": "unavailable", "product_id": "00000000-0000-0000-0000-00000000000e"}]}'::jsonb,
+  'a Product now sold another way is refused, not read as grams at a per-kg rate'
+);
 reset role;
 
 select tests.authenticate_as_at(current_setting('t.ben')::uuid, '2026-12-11 15:30:00+08');
 select results_eq(
   $$ select o.delivery_day, l.unit_price_centavos
        from public.customer_order(current_setting('t.second')::uuid) o
-       cross join public.customer_order_lines(current_setting('t.second')::uuid) l $$,
+       cross join public.customer_line_items(current_setting('t.second')::uuid) l $$,
   $$ values ('2026-12-11'::date, 20000) $$,
   'a refused key places nothing, so it is free for the next attempt, which pays a lower price as it stands'
 );
@@ -200,7 +215,7 @@ select throws_ok(
   'a customer cannot read another customer''s Order'
 );
 select throws_ok(
-  $$ select * from public.customer_order_lines(current_setting('t.first')::uuid) $$,
+  $$ select * from public.customer_line_items(current_setting('t.first')::uuid) $$,
   'P0002', 'Order not found',
   'a customer cannot read another customer''s line items'
 );
@@ -214,7 +229,7 @@ select throws_ok(
   'a driver is refused the customer''s Order'
 );
 select throws_ok(
-  $$ select * from public.customer_order_lines(current_setting('t.first')::uuid) $$,
+  $$ select * from public.customer_line_items(current_setting('t.first')::uuid) $$,
   'PT403', null,
   'a driver is refused the customer''s line items'
 );

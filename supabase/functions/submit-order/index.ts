@@ -6,6 +6,7 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 const REFUSED = "PT403";
 const NOT_FOUND = "P0002";
+const PRICE_TYPES = ["per_unit", "per_weight"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CORS = {
@@ -17,7 +18,12 @@ const CORS = {
 interface Submission {
   idempotency_key: string;
   address_id: string;
-  lines: { product_id: string; amount: number; rate_centavos: number }[];
+  lines: {
+    product_id: string;
+    price_type: string;
+    amount: number;
+    rate_centavos: number;
+  }[];
 }
 
 Deno.serve(async (request) => {
@@ -61,17 +67,22 @@ async function readSubmission(request: Request): Promise<Submission | { error: s
   const lines = body.lines.filter(
     (line: Record<string, unknown>) =>
       isUuid(line?.product_id) &&
+      PRICE_TYPES.some((type) => type === line?.price_type) &&
       isPositiveWhole(line?.amount) &&
       isPositiveWhole(line?.rate_centavos),
   );
   if (lines.length !== body.lines.length) {
-    return { error: "every line needs a Product, a whole amount and the rate shown" };
+    return {
+      error:
+        "every line needs a Product, its price type, a whole amount and the rate shown",
+    };
   }
   return {
     idempotency_key: body.idempotency_key,
     address_id: body.address_id,
     lines: lines.map((line: Submission["lines"][number]) => ({
       product_id: line.product_id,
+      price_type: line.price_type,
       amount: line.amount,
       rate_centavos: line.rate_centavos,
     })),

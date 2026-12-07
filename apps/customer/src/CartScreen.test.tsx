@@ -177,7 +177,14 @@ describe("checkout", () => {
       body: {
         idempotency_key: KEY,
         address_id: HOME,
-        lines: [{ product_id: tocino.id, amount: 2, rate_centavos: 18550 }],
+        lines: [
+          {
+            product_id: tocino.id,
+            price_type: "per_unit",
+            amount: 2,
+            rate_centavos: 18550,
+          },
+        ],
       },
     });
   });

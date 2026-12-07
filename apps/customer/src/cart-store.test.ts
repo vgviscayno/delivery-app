@@ -107,6 +107,21 @@ describe("cart store", () => {
     });
   });
 
+  it("starts the next cart under a new key the moment an Order is placed", async () => {
+    const phone = memoryStorage();
+    const ana = store(phone);
+    await ana.save("ana", { lines: cart, idempotencyKey: "key-7" });
+
+    const next = ana.fresh();
+    expect(next).toEqual({ lines: [], idempotencyKey: "key-1" });
+
+    await ana.save("ana", { ...next, lines: cart });
+    expect(await store(phone).load("ana")).toEqual({
+      lines: cart,
+      idempotencyKey: "key-1",
+    });
+  });
+
   it("keeps a cart saved before carts had keys, giving it a fresh one", async () => {
     const phone = memoryStorage();
     phone.values.set("cart", JSON.stringify({ owner: "ana", lines: cart }));

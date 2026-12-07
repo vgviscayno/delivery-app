@@ -1,15 +1,15 @@
-import type { Database } from "@courier/domain";
+import type { Database, PriceType } from "@courier/domain";
 import { ADDRESS_GONE, type ArrivalContact } from "./addresses.js";
 import { ApiError, type CourierClient } from "./client.js";
 import { required } from "./required.js";
 
 const SUBMIT_ORDER = "submit-order";
 const CUSTOMER_ORDER = "customer_order";
-const CUSTOMER_ORDER_LINES = "customer_order_lines";
+const CUSTOMER_LINE_ITEMS = "customer_line_items";
 
 type Functions = Database["public"]["Functions"];
 type OrderRow = Functions[typeof CUSTOMER_ORDER]["Returns"][number];
-type LineRow = Functions[typeof CUSTOMER_ORDER_LINES]["Returns"][number];
+type LineRow = Functions[typeof CUSTOMER_LINE_ITEMS]["Returns"][number];
 
 const PREP_STATUSES = ["received", "preparing", "ready"] as const;
 const DELIVERY_STATUSES = [
@@ -22,10 +22,10 @@ const DELIVERY_STATUSES = [
   "cancelled",
 ] as const;
 
-export type PrepStatus = (typeof PREP_STATUSES)[number];
-export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+type PrepStatus = (typeof PREP_STATUSES)[number];
+type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
-export type OrderLinePrice =
+type LineItemPrice =
   | { readonly type: "per_unit"; readonly unitPriceCentavos: number }
   | {
       readonly type: "per_weight";
@@ -33,15 +33,15 @@ export type OrderLinePrice =
       readonly toleranceGrams: number;
     };
 
-export interface OrderLine {
+interface LineItem {
   readonly productId: string;
   readonly name: string;
-  readonly price: OrderLinePrice;
+  readonly price: LineItemPrice;
   readonly amount: number;
   readonly provisionalTotalCentavos: number;
 }
 
-export interface DeliveryAddress {
+interface DeliveryAddress {
   readonly label: string;
   readonly formattedAddress: string | null;
   readonly unit: string | null;
@@ -56,11 +56,12 @@ export interface Order {
   readonly deliveryStatus: DeliveryStatus;
   readonly deliveryFeeCentavos: number;
   readonly address: DeliveryAddress;
-  readonly lines: readonly OrderLine[];
+  readonly lines: readonly LineItem[];
 }
 
-export interface SubmittedLine {
+interface SubmittedLine {
   readonly productId: string;
+  readonly priceType: PriceType;
   readonly amount: number;
   readonly rateCentavos: number;
 }
@@ -94,6 +95,7 @@ export async function submitOrder(
       address_id: submission.addressId,
       lines: submission.lines.map((line) => ({
         product_id: line.productId,
+        price_type: line.priceType,
         amount: line.amount,
         rate_centavos: line.rateCentavos,
       })),
@@ -111,15 +113,15 @@ export async function submitOrder(
 export async function fetchOrder(client: CourierClient, orderId: string): Promise<Order> {
   const [order, lines] = await Promise.all([
     client.rpc(CUSTOMER_ORDER, { order_id: orderId }),
-    client.rpc(CUSTOMER_ORDER_LINES, { order_id: orderId }),
+    client.rpc(CUSTOMER_LINE_ITEMS, { order_id: orderId }),
   ]);
   if (order.error) throw new ApiError(CUSTOMER_ORDER, order.error);
-  if (lines.error) throw new ApiError(CUSTOMER_ORDER_LINES, lines.error);
+  if (lines.error) throw new ApiError(CUSTOMER_LINE_ITEMS, lines.error);
 
   const row = order.data?.[0];
   if (!row)
     throw new ApiError(CUSTOMER_ORDER, { message: "the server returned no Order" });
-  return { ...toOrder(row), lines: (lines.data ?? []).map(toOrderLine) };
+  return { ...toOrder(row), lines: (lines.data ?? []).map(toLineItem) };
 }
 
 function toOrder(row: OrderRow): Omit<Order, "lines"> {
@@ -151,9 +153,9 @@ function toOrder(row: OrderRow): Omit<Order, "lines"> {
   };
 }
 
-function toOrderLine(row: LineRow): OrderLine {
+function toLineItem(row: LineRow): LineItem {
   const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_ORDER_LINES, value, `${what} of line ${row.id}`);
+    required(CUSTOMER_LINE_ITEMS, value, `${what} of line ${row.id}`);
   const perUnit = field(row.price_type, "the price type") === "per_unit";
   return {
     productId: field(row.product_id, "the Product"),

@@ -1,9 +1,11 @@
+import type { SubmitFailure } from "@courier/api-client";
 import {
   estimatedPeso,
   formatPeso,
   formatWeight,
   lineTotalCentavos,
   type Price,
+  type PriceType,
   type Product,
 } from "@courier/domain";
 
@@ -83,7 +85,7 @@ export function cartTotalLabel(cart: Cart): string {
 
 export type LineCheck =
   | { readonly kind: "ok" }
-  | { readonly kind: "repriced"; readonly rateCentavos: number }
+  | { readonly kind: "price_fell"; readonly rateCentavos: number }
   | { readonly kind: "price_rose"; readonly rateCentavos: number }
   | { readonly kind: "unavailable" };
 
@@ -91,15 +93,28 @@ export function rateOf(price: Price): number {
   return price.type === "per_unit" ? price.unitPriceCentavos : price.pricePerKgCentavos;
 }
 
-export function checkLine(line: CartLine, product: Product | undefined): LineCheck {
-  if (!product?.available || product.price.type !== line.price.type) {
-    return { kind: "unavailable" };
-  }
-  const live = rateOf(product.price);
+interface LiveRate {
+  readonly type: PriceType;
+  readonly rateCentavos: number;
+}
+
+function compare(line: CartLine, live: LiveRate | null): LineCheck {
+  if (live === null || live.type !== line.price.type) return { kind: "unavailable" };
   const shown = rateOf(line.price);
-  if (live > shown) return { kind: "price_rose", rateCentavos: live };
-  if (live < shown) return { kind: "repriced", rateCentavos: live };
+  if (live.rateCentavos > shown)
+    return { kind: "price_rose", rateCentavos: live.rateCentavos };
+  if (live.rateCentavos < shown)
+    return { kind: "price_fell", rateCentavos: live.rateCentavos };
   return { kind: "ok" };
+}
+
+export function checkLine(line: CartLine, product: Product | undefined): LineCheck {
+  return compare(
+    line,
+    product?.available
+      ? { type: product.price.type, rateCentavos: rateOf(product.price) }
+      : null,
+  );
 }
 
 export type LineFlag = Extract<LineCheck, { kind: "price_rose" | "unavailable" }>;
@@ -116,11 +131,30 @@ export function refreshCart(
       line,
       products.find((product) => product.id === line.productId),
     );
-    if (check.kind === "repriced") return withRate(line, check.rateCentavos);
+    if (check.kind === "price_fell") return withRate(line, check.rateCentavos);
     if (check.kind !== "ok") flags[line.productId] = check;
     return line;
   });
   return { cart: refreshed, flags };
+}
+
+export function refusalFlags(cart: Cart, failures: readonly SubmitFailure[]): LineFlags {
+  const flags: Record<string, LineFlag> = {};
+  for (const failure of failures) {
+    if (failure.kind === "today_closed") continue;
+    const line = cart.find((candidate) => candidate.productId === failure.productId);
+    if (!line) continue;
+    const check = compare(
+      line,
+      failure.kind === "unavailable"
+        ? null
+        : { type: line.price.type, rateCentavos: failure.rateCentavos },
+    );
+    if (check.kind === "price_rose" || check.kind === "unavailable") {
+      flags[line.productId] = check;
+    }
+  }
+  return flags;
 }
 
 function withRate(line: CartLine, rateCentavos: number): CartLine {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type CartChange, EMPTY_CART } from "./cart";
+import type { CartChange } from "./cart";
 import type { SavedCart } from "./cart-store";
 import { cartStore } from "./device-storage";
 
@@ -15,24 +15,17 @@ export function useCart(userId: string | null): {
 } {
   const [held, setHeld] = useState<Held | null>(null);
 
-  const hold = useCallback((owner: string) => {
+  useEffect(() => {
+    if (userId === null) return;
     let live = true;
-    void cartStore.load(owner).then((saved) => {
-      if (live) setHeld({ owner, ...saved, edited: false });
+    void cartStore.load(userId).then((saved) => {
+      if (live) setHeld({ owner: userId, ...saved, edited: false });
     });
     return () => {
       live = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (userId === null) return;
-    const release = hold(userId);
-    return () => {
-      release();
       setHeld(null);
     };
-  }, [userId, hold]);
+  }, [userId]);
 
   const change = useCallback<CartChange>(
     (edit) =>
@@ -43,13 +36,9 @@ export function useCart(userId: string | null): {
   );
 
   const placed = useCallback(() => {
-    if (userId === null) return;
-    setHeld((current) => current && { ...current, lines: EMPTY_CART, edited: false });
-    void cartStore
-      .clear()
-      .catch(() => {})
-      .then(() => hold(userId));
-  }, [userId, hold]);
+    const next = cartStore.fresh();
+    setHeld((current) => current && { ...current, ...next, edited: true });
+  }, []);
 
   useEffect(() => {
     if (held?.edited) {

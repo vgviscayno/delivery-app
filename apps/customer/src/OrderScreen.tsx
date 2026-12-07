@@ -46,7 +46,7 @@ function Placed({ order }: { order: Order }) {
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <Text style={styles.note}>For delivery today, {order.deliveryDay}. Received.</Text>
+      <Text style={styles.note}>For delivery on {order.deliveryDay}</Text>
       {order.lines.map((line) => (
         <View key={line.productId} style={styles.row}>
           <Text style={styles.name}>
