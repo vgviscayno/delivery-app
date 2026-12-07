@@ -8,6 +8,7 @@ import {
 } from "@courier/config";
 import { Camera, CircleLayer, MapView, ShapeSource } from "@rnmapbox/maps";
 import { StyleSheet } from "react-native";
+import type { Placement } from "./address-entry";
 
 function pointAt(at: LatLng) {
   return {
@@ -20,10 +21,10 @@ function pointAt(at: LatLng) {
 const SHOP_POINT = pointAt(SHOP_PIN);
 
 export function PinMap({
-  pin,
+  placement,
   onPlace,
 }: {
-  pin: LatLng | null;
+  placement: Placement;
   onPlace: (pin: LatLng) => void;
 }) {
   return (
@@ -40,7 +41,9 @@ export function PinMap({
     >
       <Camera
         defaultSettings={
-          pin ? { centerCoordinate: toMapCoordinate(pin), zoomLevel: 17 } : SHOP_CAMERA
+          placement.kind === "placed"
+            ? { centerCoordinate: toMapCoordinate(placement.at), zoomLevel: 17 }
+            : SHOP_CAMERA
         }
       />
       <ShapeSource id="shop-pin" shape={SHOP_POINT}>
@@ -54,8 +57,8 @@ export function PinMap({
           }}
         />
       </ShapeSource>
-      {pin ? (
-        <ShapeSource id="address-pin" shape={pointAt(pin)}>
+      {placement.kind === "placed" ? (
+        <ShapeSource id="address-pin" shape={pointAt(placement.at)}>
           <CircleLayer
             id="address-pin"
             style={{

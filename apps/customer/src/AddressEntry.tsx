@@ -16,7 +16,7 @@ import {
   canSave,
   canSearch,
   detailsProblems,
-  type AddressEntry as Entry,
+  type EntryState,
   reduce,
   startAdding,
   startEditing,
@@ -143,13 +143,13 @@ function Flow({
   );
 }
 
-type StepOf<Name extends Entry["step"]["name"]> = Extract<
-  Entry["step"],
+type StepOf<Name extends EntryState["step"]["name"]> = Extract<
+  EntryState["step"],
   { readonly name: Name }
 >;
 
-interface StepProps<Name extends Entry["step"]["name"]> {
-  readonly state: Entry;
+interface StepProps<Name extends EntryState["step"]["name"]> {
+  readonly state: EntryState;
   readonly step: StepOf<Name>;
   readonly dispatch: Dispatch<AddressEntryEvent>;
 }
@@ -210,7 +210,7 @@ function PinStep({ state, step, dispatch }: StepProps<"pin">) {
       <Text style={formStyles.hint}>Tap the map where the driver should stop.</Text>
       <View style={styles.map}>
         <PinMap
-          pin={placement.kind === "placed" ? placement.at : null}
+          placement={placement}
           onPlace={(at) => dispatch({ type: "pinPlaced", at })}
         />
       </View>
@@ -378,7 +378,7 @@ function Choice({
 }
 
 function useRequests(
-  state: Entry,
+  state: EntryState,
   dispatch: Dispatch<AddressEntryEvent>,
   {
     client,
@@ -410,20 +410,18 @@ function useRequests(
     step.name === "pin" &&
     step.placement.kind === "placed" &&
     step.placement.check.kind === "checking"
-      ? { pin: step.placement.at, placement: step.placement.check.placement }
+      ? { pin: step.placement.at, id: step.placement.check.id }
       : null;
-  const checkingPlacement = checking?.placement;
+  const checkingId = checking?.id;
   const checkingPin = checking?.pin;
   useEffect(() => {
-    if (checkingPlacement === undefined || checkingPin === undefined) return;
+    if (checkingId === undefined || checkingPin === undefined) return;
     void checkDeliveryArea({
       pin: checkingPin,
       radiusMeters,
       roadDistance: mapbox.roadDistance,
-    }).then((answer) =>
-      dispatch({ type: "checkAnswered", placement: checkingPlacement, answer }),
-    );
-  }, [checkingPlacement, checkingPin, radiusMeters, mapbox, dispatch]);
+    }).then((answer) => dispatch({ type: "checkAnswered", id: checkingId, answer }));
+  }, [checkingId, checkingPin, radiusMeters, mapbox, dispatch]);
 
   const looking = step.name === "details" && step.lookup.kind === "looking" ? step : null;
   useEffect(() => {

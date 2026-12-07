@@ -2,12 +2,12 @@ import type { Address } from "@courier/api-client";
 import { PHILIPPINE_PHONE_HINT } from "@courier/domain";
 import { describe, expect, it } from "vitest";
 import {
-  type AddressEntry,
   backLeaves,
   canContinue,
   canSave,
   canSearch,
   detailsProblems,
+  type EntryState,
   reduce,
   startAdding,
   startEditing,
@@ -17,7 +17,7 @@ const gate = { latitude: 14.5551, longitude: 121.0247 };
 const corner = { latitude: 14.5562, longitude: 121.0251 };
 const jupiter = { formattedAddress: "12 Jupiter St, Makati City", pin: gate };
 
-function run(state: AddressEntry, ...events: Parameters<typeof reduce>[1][]) {
+function run(state: EntryState, ...events: Parameters<typeof reduce>[1][]) {
   return events.reduce(reduce, state);
 }
 
@@ -103,7 +103,7 @@ describe("searching", () => {
 
     expect(chosen.step).toEqual({
       name: "pin",
-      placement: { kind: "placed", at: gate, check: { kind: "checking", placement: 1 } },
+      placement: { kind: "placed", at: gate, check: { kind: "checking", id: 1 } },
     });
   });
 });
@@ -115,13 +115,13 @@ describe("placing the pin", () => {
     const placed = run(onMap, { type: "pinPlaced", at: gate });
     expect(placed.step).toMatchObject({
       name: "pin",
-      placement: { kind: "placed", at: gate, check: { kind: "checking", placement: 1 } },
+      placement: { kind: "placed", at: gate, check: { kind: "checking", id: 1 } },
     });
     expect(canContinue(placed)).toBe(false);
 
     const inside = run(placed, {
       type: "checkAnswered",
-      placement: 1,
+      id: 1,
       answer: { kind: "inside" },
     });
     expect(canContinue(inside)).toBe(true);
@@ -132,16 +132,16 @@ describe("placing the pin", () => {
       onMap,
       { type: "pinPlaced", at: gate },
       { type: "pinPlaced", at: corner },
-      { type: "checkAnswered", placement: 1, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 1, answer: { kind: "inside" } },
     );
     expect(moved.step).toMatchObject({
-      placement: { at: corner, check: { kind: "checking", placement: 2 } },
+      placement: { at: corner, check: { kind: "checking", id: 2 } },
     });
     expect(canContinue(moved)).toBe(false);
 
     const answered = run(moved, {
       type: "checkAnswered",
-      placement: 2,
+      id: 2,
       answer: { kind: "outside", overByMeters: 1200 },
     });
     expect(answered.step).toMatchObject({
@@ -155,14 +155,14 @@ describe("placing the pin", () => {
       { type: "pinPlaced", at: gate },
       {
         type: "checkAnswered",
-        placement: 1,
+        id: 1,
         answer: { kind: "outside", overByMeters: 300 },
       },
     );
     const failed = run(
       onMap,
       { type: "pinPlaced", at: gate },
-      { type: "checkAnswered", placement: 1, answer: { kind: "unavailable" } },
+      { type: "checkAnswered", id: 1, answer: { kind: "unavailable" } },
     );
 
     expect(canContinue(outside)).toBe(false);
@@ -173,13 +173,13 @@ describe("placing the pin", () => {
     const retried = run(
       onMap,
       { type: "pinPlaced", at: gate },
-      { type: "checkAnswered", placement: 1, answer: { kind: "unavailable" } },
+      { type: "checkAnswered", id: 1, answer: { kind: "unavailable" } },
       { type: "checkRetried" },
-      { type: "checkAnswered", placement: 1, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 1, answer: { kind: "inside" } },
     );
 
     expect(retried.step).toMatchObject({
-      placement: { at: gate, check: { kind: "checking", placement: 2 } },
+      placement: { at: gate, check: { kind: "checking", id: 2 } },
     });
   });
 });
@@ -194,7 +194,7 @@ describe("arriving at details", () => {
   );
   const inside = {
     type: "checkAnswered",
-    placement: 1,
+    id: 1,
     answer: { kind: "inside" },
   } as const;
 
@@ -215,7 +215,7 @@ describe("arriving at details", () => {
     const details = run(
       searched,
       { type: "pinPlaced", at: corner },
-      { type: "checkAnswered", placement: 2, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 2, answer: { kind: "inside" } },
       { type: "continued" },
     );
     expect(details.step).toMatchObject({
@@ -238,7 +238,7 @@ describe("arriving at details", () => {
     const again = run(
       searched,
       { type: "pinPlaced", at: corner },
-      { type: "checkAnswered", placement: 2, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 2, answer: { kind: "inside" } },
       { type: "continued" },
       {
         type: "lookupAnswered",
@@ -262,7 +262,7 @@ describe("arriving at details", () => {
     const details = run(
       searched,
       { type: "pinPlaced", at: corner },
-      { type: "checkAnswered", placement: 2, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 2, answer: { kind: "inside" } },
       { type: "continued" },
       { type: "lookupAnswered", pin: gate, address: { kind: "none" } },
     );
@@ -274,7 +274,7 @@ describe("arriving at details", () => {
     const failed = run(
       searched,
       { type: "pinPlaced", at: corner },
-      { type: "checkAnswered", placement: 2, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 2, answer: { kind: "inside" } },
       { type: "continued" },
       { type: "lookupFailed", pin: corner },
     );
@@ -295,7 +295,7 @@ describe("details", () => {
     startAdding(),
     { type: "searchSkipped" },
     { type: "pinPlaced", at: gate },
-    { type: "checkAnswered", placement: 1, answer: { kind: "inside" } },
+    { type: "checkAnswered", id: 1, answer: { kind: "inside" } },
     { type: "continued" },
   );
   const found = run(onDetails, {
@@ -422,7 +422,7 @@ describe("editing an Address", () => {
 
     expect(editing.step).toEqual({
       name: "pin",
-      placement: { kind: "placed", at: gate, check: { kind: "checking", placement: 1 } },
+      placement: { kind: "placed", at: gate, check: { kind: "checking", id: 1 } },
     });
     expect(editing.fields).toEqual({
       label: "Office",
@@ -435,7 +435,7 @@ describe("editing an Address", () => {
   it("keeps the saved address without a lookup while the pin stays put, and saves over the same Address", () => {
     const saving = run(
       startEditing(office),
-      { type: "checkAnswered", placement: 1, answer: { kind: "inside" } },
+      { type: "checkAnswered", id: 1, answer: { kind: "inside" } },
       { type: "continued" },
       { type: "contactPhoneChanged", phone: "0917 123 4567" },
       { type: "savePressed" },

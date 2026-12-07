@@ -51,7 +51,7 @@ describe("the settings form", () => {
     });
   });
 
-  it("refuses an empty radius, since the Delivery area always has one", () => {
+  it("refuses an empty delivery radius, since the Delivery area always has one", () => {
     const form = { ...formFromSettings(settings), deliveryRadiusKm: " " };
     expect(readSettingsForm(form)).toEqual({
       ok: false,

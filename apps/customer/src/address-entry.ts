@@ -22,11 +22,9 @@ type SearchResults =
   | { readonly kind: "found"; readonly matches: readonly AddressMatch[] }
   | { readonly kind: "failed" };
 
-type Check =
-  | { readonly kind: "checking"; readonly placement: number }
-  | DeliveryAreaAnswer;
+type Check = { readonly kind: "checking"; readonly id: number } | DeliveryAreaAnswer;
 
-type Placement =
+export type Placement =
   | { readonly kind: "none" }
   | { readonly kind: "placed"; readonly at: LatLng; readonly check: Check };
 
@@ -54,7 +52,7 @@ type Save =
   | { readonly kind: "saving"; readonly draft: AddressDraft }
   | { readonly kind: "failed"; readonly message: string };
 
-export interface DetailsProblems {
+interface DetailsProblems {
   readonly label?: string;
   readonly contactName?: string;
   readonly contactPhone?: string;
@@ -72,10 +70,12 @@ type Step =
 
 type Details = Extract<Step, { readonly name: "details" }>;
 
-export interface AddressEntry {
+const NO_SEARCH: Step = { name: "search", query: "", results: { kind: "idle" } };
+
+export interface EntryState {
   readonly target: Target;
   readonly fields: Fields;
-  readonly placements: number;
+  readonly checks: number;
   readonly known: KnownAddress;
   readonly step: Step;
 }
@@ -94,7 +94,7 @@ export type AddressEntryEvent =
   | { readonly type: "pinPlaced"; readonly at: LatLng }
   | {
       readonly type: "checkAnswered";
-      readonly placement: number;
+      readonly id: number;
       readonly answer: DeliveryAreaAnswer;
     }
   | { readonly type: "checkRetried" }
@@ -116,17 +116,17 @@ export type AddressEntryEvent =
   | { readonly type: "savePressed" }
   | { readonly type: "saveFailed"; readonly message: string };
 
-export function startAdding(): AddressEntry {
+export function startAdding(): EntryState {
   return {
     target: { kind: "new" },
     fields: { label: "", unit: "", landmark: "", contact: { kind: "customer" } },
-    placements: 0,
+    checks: 0,
     known: { kind: "unknown" },
-    step: { name: "search", query: "", results: { kind: "idle" } },
+    step: NO_SEARCH,
   };
 }
 
-export function startEditing(address: Address): AddressEntry {
+export function startEditing(address: Address): EntryState {
   const { arrivalContact } = address;
   return place(
     {
@@ -144,7 +144,7 @@ export function startEditing(address: Address): AddressEntry {
               }
             : { kind: "customer" },
       },
-      placements: 0,
+      checks: 0,
       known: {
         kind: "known",
         pin: address.pin,
@@ -153,13 +153,13 @@ export function startEditing(address: Address): AddressEntry {
             ? { kind: "none" }
             : { kind: "street", text: address.formattedAddress },
       },
-      step: { name: "search", query: "", results: { kind: "idle" } },
+      step: NO_SEARCH,
     },
     address.pin,
   );
 }
 
-export function backLeaves(state: AddressEntry): boolean {
+export function backLeaves(state: EntryState): boolean {
   const { step, target } = state;
   return step.name === "search" || (step.name === "pin" && target.kind === "saved");
 }
@@ -167,7 +167,7 @@ export function backLeaves(state: AddressEntry): boolean {
 type SearchStep = Extract<Step, { readonly name: "search" }>;
 type PinStep = Extract<Step, { readonly name: "pin" }>;
 
-export function reduce(state: AddressEntry, event: AddressEntryEvent): AddressEntry {
+export function reduce(state: EntryState, event: AddressEntryEvent): EntryState {
   const { step } = state;
   switch (step.name) {
     case "search":
@@ -180,10 +180,10 @@ export function reduce(state: AddressEntry, event: AddressEntryEvent): AddressEn
 }
 
 function onSearch(
-  state: AddressEntry,
+  state: EntryState,
   step: SearchStep,
   event: AddressEntryEvent,
-): AddressEntry {
+): EntryState {
   switch (event.type) {
     case "queryChanged":
       return {
@@ -227,11 +227,7 @@ function onSearch(
   }
 }
 
-function onPin(
-  state: AddressEntry,
-  step: PinStep,
-  event: AddressEntryEvent,
-): AddressEntry {
+function onPin(state: EntryState, step: PinStep, event: AddressEntryEvent): EntryState {
   const { placement } = step;
   switch (event.type) {
     case "pinPlaced":
@@ -243,7 +239,7 @@ function onPin(
     case "checkAnswered": {
       if (placement.kind !== "placed") return state;
       const { check } = placement;
-      if (check.kind !== "checking" || check.placement !== event.placement) return state;
+      if (check.kind !== "checking" || check.id !== event.id) return state;
       return {
         ...state,
         step: { name: "pin", placement: { ...placement, check: event.answer } },
@@ -254,13 +250,13 @@ function onPin(
       return arriveAtDetails(state, placement.at);
     case "back":
       if (backLeaves(state)) return state;
-      return { ...state, step: { name: "search", query: "", results: { kind: "idle" } } };
+      return { ...state, step: NO_SEARCH };
     default:
       return state;
   }
 }
 
-function arriveAtDetails(state: AddressEntry, pin: LatLng): AddressEntry {
+function arriveAtDetails(state: EntryState, pin: LatLng): EntryState {
   const { known } = state;
   return {
     ...state,
@@ -277,10 +273,10 @@ function arriveAtDetails(state: AddressEntry, pin: LatLng): AddressEntry {
 }
 
 function onDetails(
-  state: AddressEntry,
+  state: EntryState,
   step: Details,
   event: AddressEntryEvent,
-): AddressEntry {
+): EntryState {
   switch (event.type) {
     case "lookupAnswered":
       if (!isLookingAt(step, event.pin)) return state;
@@ -317,11 +313,11 @@ function onDetails(
   }
 }
 
-function withFields(state: AddressEntry, fields: Fields): AddressEntry {
+function withFields(state: EntryState, fields: Fields): EntryState {
   return fields === state.fields ? state : { ...state, fields };
 }
 
-function pressSave(state: AddressEntry, step: Details): AddressEntry {
+function pressSave(state: EntryState, step: Details): EntryState {
   if (step.lookup.kind !== "found" || step.save.kind === "saving") return state;
   const save: Save =
     Object.keys(detailsProblems(state)).length > 0
@@ -359,7 +355,7 @@ function editFields(fields: Fields, event: AddressEntryEvent): Fields {
   }
 }
 
-export function detailsProblems(state: AddressEntry): DetailsProblems {
+export function detailsProblems(state: EntryState): DetailsProblems {
   const { label, contact } = state.fields;
   return {
     ...(label.trim() === "" && { label: "Enter a label, such as Home." }),
@@ -372,14 +368,14 @@ export function detailsProblems(state: AddressEntry): DetailsProblems {
   };
 }
 
-export function canSave(state: AddressEntry): boolean {
+export function canSave(state: EntryState): boolean {
   const { step } = state;
   return (
     step.name === "details" && step.lookup.kind === "found" && step.save.kind !== "saving"
   );
 }
 
-export function canSearch(state: AddressEntry): boolean {
+export function canSearch(state: EntryState): boolean {
   const { step } = state;
   return (
     step.name === "search" &&
@@ -388,7 +384,7 @@ export function canSearch(state: AddressEntry): boolean {
   );
 }
 
-export function canContinue(state: AddressEntry): boolean {
+export function canContinue(state: EntryState): boolean {
   const { step } = state;
   return (
     step.name === "pin" &&
@@ -397,14 +393,14 @@ export function canContinue(state: AddressEntry): boolean {
   );
 }
 
-function place(state: AddressEntry, at: LatLng): AddressEntry {
-  const placement = state.placements + 1;
+function place(state: EntryState, at: LatLng): EntryState {
+  const id = state.checks + 1;
   return {
     ...state,
-    placements: placement,
+    checks: id,
     step: {
       name: "pin",
-      placement: { kind: "placed", at, check: { kind: "checking", placement } },
+      placement: { kind: "placed", at, check: { kind: "checking", id } },
     },
   };
 }
@@ -417,7 +413,7 @@ function samePin(a: LatLng, b: LatLng): boolean {
   return a.latitude === b.latitude && a.longitude === b.longitude;
 }
 
-function draftOf(state: AddressEntry, pin: LatLng, address: StreetAddress): AddressDraft {
+function draftOf(state: EntryState, pin: LatLng, address: StreetAddress): AddressDraft {
   const { target, fields } = state;
   const { contact } = fields;
   return {

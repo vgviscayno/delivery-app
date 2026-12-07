@@ -71,7 +71,7 @@ select throws_ok(
 select throws_ok(
   $$ select public.update_shop_settings(30, null, 5000, '+639171234567', '16:00', 10, '10:00') $$,
   '23502', null,
-  'the Delivery area always has a radius'
+  'the Delivery area always has a delivery radius'
 );
 select throws_ok(
   $$ select public.update_shop_settings(30, 5000, 50.5, '+639171234567', '16:00', 10, '10:00') $$,
