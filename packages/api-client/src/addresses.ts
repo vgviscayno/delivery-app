@@ -16,10 +16,9 @@ export const ADDRESS_GONE = "address_gone";
 type CustomerAddressRow =
   Database["public"]["Functions"][typeof CUSTOMER_ADDRESSES]["Returns"][number];
 
-export interface ArrivalContact {
-  readonly name: string;
-  readonly phone: string;
-}
+export type ArrivalContact =
+  | { readonly kind: "customer" }
+  | { readonly kind: "someone"; readonly name: string; readonly phone: string };
 
 export interface Address {
   readonly id: string;
@@ -47,7 +46,11 @@ export async function saveAddress(
   client: CourierClient,
   draft: AddressDraft,
 ): Promise<Address[]> {
-  const phone = toE164(SAVE_ADDRESS, draft.arrivalContact.phone, ARRIVAL_CONTACT_PHONE);
+  const contact = draft.arrivalContact;
+  const [name, phone] =
+    contact.kind === "someone"
+      ? [contact.name, toE164(SAVE_ADDRESS, contact.phone, ARRIVAL_CONTACT_PHONE)]
+      : [null, null];
 
   const change = client.rpc(SAVE_ADDRESS, {
     id: draft.id,
@@ -57,7 +60,7 @@ export async function saveAddress(
     formatted_address: draft.formattedAddress,
     unit: draft.unit,
     landmark: draft.landmark,
-    arrival_contact_name: draft.arrivalContact.name,
+    arrival_contact_name: name,
     arrival_contact_phone: phone,
   });
   return changeThenRead(client, SAVE_ADDRESS, change);
@@ -110,10 +113,14 @@ function toAddress(row: CustomerAddressRow): Address {
     formattedAddress: row.formatted_address,
     unit: row.unit,
     landmark: row.landmark,
-    arrivalContact: {
-      name: field(row.arrival_contact_name, "the Arrival contact's name"),
-      phone: field(row.arrival_contact_phone, "the Arrival contact's phone"),
-    },
+    arrivalContact:
+      row.arrival_contact_name === null && row.arrival_contact_phone === null
+        ? { kind: "customer" }
+        : {
+            kind: "someone",
+            name: field(row.arrival_contact_name, "the Arrival contact's name"),
+            phone: field(row.arrival_contact_phone, "the Arrival contact's phone"),
+          },
     isDefault: field(row.is_default, "the default flag"),
   };
 }

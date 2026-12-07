@@ -95,3 +95,15 @@ export function createMapbox({ fetch, token }: { fetch: Fetch; token: string }) 
 function lngLat(point: LatLng): string {
   return `${point.longitude},${point.latitude}`;
 }
+
+export type Mapbox = ReturnType<typeof createMapbox>;
+
+export type MapSetup =
+  | { readonly kind: "configured"; readonly mapbox: Mapbox }
+  | { readonly kind: "unconfigured" };
+
+export function mapSetup(token: string | undefined, fetch: Fetch): MapSetup {
+  return token
+    ? { kind: "configured", mapbox: createMapbox({ fetch, token }) }
+    : { kind: "unconfigured" };
+}

@@ -9,7 +9,7 @@ const home: Address = {
   formattedAddress: "12 Jupiter St, Makati",
   unit: "4B",
   landmark: "Green gate",
-  arrivalContact: { name: "Mila Santos", phone: "+639171234567" },
+  arrivalContact: { kind: "someone", name: "Mila Santos", phone: "+639171234567" },
   isDefault: true,
 };
 
@@ -29,6 +29,14 @@ describe("addressLines", () => {
         "No street address here. The pin and landmark will guide the driver.",
       unit: null,
     });
+  });
+
+  it("says the driver will call the customer when the Address names no Arrival contact", () => {
+    expect(addressLines({ ...home, arrivalContact: { kind: "customer" } })).toMatchObject(
+      {
+        arrivalContact: "The driver will call you.",
+      },
+    );
   });
 
   it("never shows the pin's coordinates", () => {

@@ -51,6 +51,14 @@ describe("the settings form", () => {
     });
   });
 
+  it("refuses an empty delivery radius, since the Delivery area always has one", () => {
+    const form = { ...formFromSettings(settings), deliveryRadiusKm: " " };
+    expect(readSettingsForm(form)).toEqual({
+      ok: false,
+      errors: { deliveryRadiusKm: "This setting cannot be empty." },
+    });
+  });
+
   it("names every field that is wrong at once, not just the first", () => {
     const form = {
       ...formFromSettings(settings),

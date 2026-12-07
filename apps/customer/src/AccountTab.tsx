@@ -9,10 +9,12 @@ import { ScrollView, Text, View } from "react-native";
 import { AddressBook } from "./AddressBook";
 import { customerMessage } from "./customer-message";
 import { formStyles, Link, PhoneField, Submit } from "./form";
+import type { MapSetup } from "./mapbox";
 import { mobileFieldOf, typedMobile } from "./mobile-field";
 
 export interface AccountTabProps {
   readonly client: CourierClient;
+  readonly maps: MapSetup;
   readonly account: CustomerAccount;
   readonly onAccountChange: (account: CustomerAccount) => void;
   readonly signingOut: boolean;
@@ -21,6 +23,7 @@ export interface AccountTabProps {
 
 export function AccountTab({
   client,
+  maps,
   account,
   onAccountChange,
   signingOut,
@@ -77,7 +80,7 @@ export function AccountTab({
         disabled={saving || unchanged || phone.trim() === ""}
         onPress={() => void save()}
       />
-      <AddressBook client={client} />
+      <AddressBook client={client} maps={maps} />
       <Link label={signingOut ? "Signing out…" : "Sign out"} onPress={onSignOut} />
     </ScrollView>
   );

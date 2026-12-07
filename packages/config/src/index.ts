@@ -55,7 +55,14 @@ export function readBackendEnv(
 }
 
 export {
+  fromMapCoordinate,
+  type MapCoordinate,
+  SHOP_CAMERA,
+  toMapCoordinate,
+} from "./map-coordinate.js";
+export {
   MAP_STYLE,
+  MAP_STYLE_JSON,
   type MapStyle,
   type MapStyleLayer,
   type MapStyleValue,

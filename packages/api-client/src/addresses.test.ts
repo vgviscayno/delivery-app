@@ -61,7 +61,11 @@ const home = {
   formattedAddress: "12 Jupiter St, Makati",
   unit: "Unit 4B",
   landmark: "Green gate",
-  arrivalContact: { name: "Mila Santos", phone: "+639171234567" },
+  arrivalContact: {
+    kind: "someone" as const,
+    name: "Mila Santos",
+    phone: "+639171234567",
+  },
   isDefault: true,
 };
 const office = {
@@ -71,7 +75,7 @@ const office = {
   formattedAddress: null,
   unit: null,
   landmark: null,
-  arrivalContact: { name: "Front desk", phone: "+63281234567" },
+  arrivalContact: { kind: "someone" as const, name: "Front desk", phone: "+63281234567" },
   isDefault: false,
 };
 
@@ -86,6 +90,30 @@ describe("fetchAddresses", () => {
     const { client } = fakeClient({ customer_addresses: rows(homeRow, officeRow) });
 
     await expect(fetchAddresses(client)).resolves.toEqual([home, office]);
+  });
+
+  it("reads an Address that names no Arrival contact as calling the customer", async () => {
+    const { client } = fakeClient({
+      customer_addresses: rows({
+        ...officeRow,
+        arrival_contact_name: null,
+        arrival_contact_phone: null,
+      }),
+    });
+
+    await expect(fetchAddresses(client)).resolves.toEqual([
+      { ...office, arrivalContact: { kind: "customer" } },
+    ]);
+  });
+
+  it("refuses an Arrival contact the server sent with a name but no phone", async () => {
+    const { client } = fakeClient({
+      customer_addresses: rows({ ...officeRow, arrival_contact_phone: null }),
+    });
+
+    await expect(fetchAddresses(client)).rejects.toThrow(
+      `customer_addresses failed: the server sent no value for the Arrival contact's phone of Address ${OFFICE_ID}`,
+    );
   });
 
   it("is empty when the customer has saved none", async () => {
@@ -194,7 +222,11 @@ describe("saveAddress", () => {
     formattedAddress: null,
     unit: null,
     landmark: null,
-    arrivalContact: { name: "Front desk", phone: "(02) 8123 4567" },
+    arrivalContact: {
+      kind: "someone" as const,
+      name: "Front desk",
+      phone: "(02) 8123 4567",
+    },
   };
 
   it("adds an Address with the Arrival contact phone in E.164, landlines allowed, and reads the list back", async () => {
@@ -217,6 +249,22 @@ describe("saveAddress", () => {
     });
   });
 
+  it("adds an Address that names no Arrival contact, so the driver calls the customer", async () => {
+    const { client, rpc } = fakeClient({
+      save_address: { data: OFFICE_ID, error: null },
+      customer_addresses: rows(officeRow),
+    });
+
+    await saveAddress(client, { ...draft, arrivalContact: { kind: "customer" } });
+    expect(rpc).toHaveBeenCalledWith(
+      "save_address",
+      expect.objectContaining({
+        arrival_contact_name: null,
+        arrival_contact_phone: null,
+      }),
+    );
+  });
+
   it("edits the Address it names", async () => {
     const { client, rpc } = fakeClient({
       save_address: { data: HOME_ID, error: null },
@@ -227,7 +275,11 @@ describe("saveAddress", () => {
       ...draft,
       id: HOME_ID,
       formattedAddress: "12 Jupiter St, Makati",
-      arrivalContact: { name: "Mila Santos", phone: "0917 123 4567" },
+      arrivalContact: {
+        kind: "someone" as const,
+        name: "Mila Santos",
+        phone: "0917 123 4567",
+      },
     });
     expect(rpc).toHaveBeenCalledWith(
       "save_address",
@@ -245,7 +297,7 @@ describe("saveAddress", () => {
     await expect(
       saveAddress(client, {
         ...draft,
-        arrivalContact: { name: "Mila", phone: "555 0100" },
+        arrivalContact: { kind: "someone" as const, name: "Mila", phone: "555 0100" },
       }),
     ).rejects.toMatchObject({
       code: "invalid_arrival_contact_phone",
