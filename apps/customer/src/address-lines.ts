@@ -11,7 +11,9 @@ export interface AddressLines {
   readonly arrivalContact: string;
 }
 
-export function addressLines(address: Address): AddressLines {
+export function addressLines(
+  address: Pick<Address, "label" | "formattedAddress" | "unit" | "arrivalContact">,
+): AddressLines {
   return {
     label: address.label,
     writtenAddress: address.formattedAddress ?? NO_STREET_ADDRESS,

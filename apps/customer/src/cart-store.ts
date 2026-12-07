@@ -4,25 +4,33 @@ import { type Cart, type CartLine, EMPTY_CART } from "./cart";
 
 const KEY = "cart";
 
+export interface SavedCart {
+  readonly lines: Cart;
+  readonly idempotencyKey: string;
+}
+
 interface Saved {
   readonly owner: string;
   readonly lines: Cart;
+  readonly idempotencyKey: string | null;
 }
 
 export interface CartStore {
-  load(userId: string): Promise<Cart>;
-  save(userId: string, cart: Cart): Promise<void>;
+  load(userId: string): Promise<SavedCart>;
+  save(userId: string, cart: SavedCart): Promise<void>;
   clear(): Promise<void>;
 }
 
-export function createCartStore(storage: AsyncStorage): CartStore {
+export function createCartStore(storage: AsyncStorage, mintKey: () => string): CartStore {
   return {
     async load(userId) {
-      const saved = parseSaved(await storage.getItem(KEY));
-      return saved?.owner === userId ? saved.lines : EMPTY_CART;
+      const saved = parseSaved(await storage.getItem(KEY).catch(() => null));
+      if (saved?.owner !== userId)
+        return { lines: EMPTY_CART, idempotencyKey: mintKey() };
+      return { lines: saved.lines, idempotencyKey: saved.idempotencyKey ?? mintKey() };
     },
     save(userId, cart) {
-      const saved: Saved = { owner: userId, lines: cart };
+      const saved: Saved = { owner: userId, ...cart };
       return storage.setItem(KEY, JSON.stringify(saved));
     },
     clear() {
@@ -42,7 +50,8 @@ function parseSaved(raw: string | null): Saved | null {
   if (!isRecord(value) || typeof value.owner !== "string") return null;
   const { lines } = value;
   if (!Array.isArray(lines) || !lines.every(isCartLine)) return null;
-  return { owner: value.owner, lines };
+  const key = typeof value.idempotencyKey === "string" ? value.idempotencyKey : null;
+  return { owner: value.owner, lines, idempotencyKey: key };
 }
 
 function isCartLine(value: unknown): value is CartLine {

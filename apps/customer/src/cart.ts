@@ -80,3 +80,53 @@ export function cartTotalLabel(cart: Cart): string {
   const { centavos, estimated } = cartTotal(cart);
   return estimated ? estimatedPeso(centavos) : formatPeso(centavos);
 }
+
+export type LineCheck =
+  | { readonly kind: "ok" }
+  | { readonly kind: "repriced"; readonly rateCentavos: number }
+  | { readonly kind: "price_rose"; readonly rateCentavos: number }
+  | { readonly kind: "unavailable" };
+
+export function rateOf(price: Price): number {
+  return price.type === "per_unit" ? price.unitPriceCentavos : price.pricePerKgCentavos;
+}
+
+export function checkLine(line: CartLine, product: Product | undefined): LineCheck {
+  if (!product?.available || product.price.type !== line.price.type) {
+    return { kind: "unavailable" };
+  }
+  const live = rateOf(product.price);
+  const shown = rateOf(line.price);
+  if (live > shown) return { kind: "price_rose", rateCentavos: live };
+  if (live < shown) return { kind: "repriced", rateCentavos: live };
+  return { kind: "ok" };
+}
+
+export type LineFlag = Extract<LineCheck, { kind: "price_rose" | "unavailable" }>;
+
+export type LineFlags = Readonly<Record<string, LineFlag>>;
+
+export function refreshCart(
+  cart: Cart,
+  products: readonly Product[],
+): { cart: Cart; flags: LineFlags } {
+  const flags: Record<string, LineFlag> = {};
+  const refreshed = cart.map((line) => {
+    const check = checkLine(
+      line,
+      products.find((product) => product.id === line.productId),
+    );
+    if (check.kind === "repriced") return withRate(line, check.rateCentavos);
+    if (check.kind !== "ok") flags[line.productId] = check;
+    return line;
+  });
+  return { cart: refreshed, flags };
+}
+
+function withRate(line: CartLine, rateCentavos: number): CartLine {
+  const price: Price =
+    line.price.type === "per_unit"
+      ? { ...line.price, unitPriceCentavos: rateCentavos }
+      : { ...line.price, pricePerKgCentavos: rateCentavos };
+  return { ...line, price };
+}

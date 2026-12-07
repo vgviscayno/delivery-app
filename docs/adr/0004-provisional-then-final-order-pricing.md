@@ -25,6 +25,10 @@ Provisional-then-final was chosen because:
 - **The delivery fee sits outside the machinery.** It is captured on the Order at submission and never moves, so it is stored beside the goods totals rather than inside them — keeping the delta a statement about the meat alone. It is a flat amount today; a distance-based fee later writes the same field and changes no shape.
 - **Order-level totals are derived, not stored.** They are sums over line items, which are themselves frozen at `Picked up`.
 
+## Amendment: line totals are derived too (#65)
+
+A line item stores only the **inputs** to its price: the price type, the rate, the tolerance, and the quantity or the estimated and packed weights. `provisional_total`, `final_total`, `money_delta` and `weight_delta_grams` are computed by one SQL function (`app.priced_lines`), and every line read goes through it. The rounding rule above lives in that one place. A per-unit line's final total equals its provisional one and its delta is zero. A per-weight line's final total, money delta and weight delta stay null until it is packed. A stored total could disagree with its own inputs. A derived one can't, so this keeps the same rule as the Order-level totals above.
+
 ## The settlement boundary
 
 This decision covers **recording** only: the provisional price, the final price, both deltas, and freezing them at the right moment. Charging, refunding, or any movement of money on a delta remains out of scope, and no field on this record states whether anything was paid. The approval flow that a large delta triggers is a separate decision (map ticket 28); it reads this record and does not extend it.

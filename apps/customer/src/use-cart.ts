@@ -1,47 +1,65 @@
 import { useCallback, useEffect, useState } from "react";
-import { type Cart, type CartChange, EMPTY_CART } from "./cart";
+import { type CartChange, EMPTY_CART } from "./cart";
+import type { SavedCart } from "./cart-store";
 import { cartStore } from "./device-storage";
 
-interface Held {
+interface Held extends SavedCart {
   readonly owner: string;
-  readonly cart: Cart;
   readonly edited: boolean;
 }
 
 export function useCart(userId: string | null): {
-  cart: Cart | null;
+  cart: SavedCart | null;
   change: CartChange;
+  placed: () => void;
 } {
   const [held, setHeld] = useState<Held | null>(null);
 
-  useEffect(() => {
-    if (userId === null) return;
+  const hold = useCallback((owner: string) => {
     let live = true;
-    void cartStore
-      .load(userId)
-      .catch(() => EMPTY_CART)
-      .then((cart) => {
-        if (live) setHeld({ owner: userId, cart, edited: false });
-      });
+    void cartStore.load(owner).then((saved) => {
+      if (live) setHeld({ owner, ...saved, edited: false });
+    });
     return () => {
       live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (userId === null) return;
+    const release = hold(userId);
+    return () => {
+      release();
       setHeld(null);
     };
-  }, [userId]);
+  }, [userId, hold]);
 
   const change = useCallback<CartChange>(
     (edit) =>
       setHeld(
-        (current) => current && { ...current, cart: edit(current.cart), edited: true },
+        (current) => current && { ...current, lines: edit(current.lines), edited: true },
       ),
     [],
   );
 
+  const placed = useCallback(() => {
+    if (userId === null) return;
+    setHeld((current) => current && { ...current, lines: EMPTY_CART, edited: false });
+    void cartStore
+      .clear()
+      .catch(() => {})
+      .then(() => hold(userId));
+  }, [userId, hold]);
+
   useEffect(() => {
-    if (held?.edited) void cartStore.save(held.owner, held.cart).catch(() => {});
+    if (held?.edited) {
+      void cartStore
+        .save(held.owner, { lines: held.lines, idempotencyKey: held.idempotencyKey })
+        .catch(() => {});
+    }
   }, [held]);
 
-  return { cart: held?.owner === userId ? held.cart : null, change };
+  return { cart: held?.owner === userId ? held : null, change, placed };
 }
 
 export function clearCart(): void {

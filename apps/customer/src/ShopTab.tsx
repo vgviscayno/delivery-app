@@ -12,8 +12,11 @@ import {
 } from "react-native";
 import { CartButton } from "./CartButton";
 import { CartScreen } from "./CartScreen";
-import { amountInCart, type Cart, type CartChange, putLine } from "./cart";
+import { amountInCart, type CartChange, putLine } from "./cart";
+import type { SavedCart } from "./cart-store";
 import { LogoMark } from "./LogoMark";
+import type { MapSetup } from "./mapbox";
+import { OrderScreen } from "./OrderScreen";
 import { ProductSheet } from "./ProductSheet";
 import { shopFront } from "./shop-front";
 import { useLoaded } from "./use-loaded";
@@ -22,15 +25,21 @@ const readShelves = (client: CourierClient) => fetchCatalog(client).then(shopFro
 
 export function ShopTab({
   client,
-  cart,
+  maps,
+  saved,
   onCartChange,
+  onPlaced,
 }: {
   client: CourierClient;
-  cart: Cart | null;
+  maps: MapSetup;
+  saved: SavedCart | null;
   onCartChange: CartChange;
+  onPlaced: () => void;
 }) {
   const [open, setOpen] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<string | null>(null);
+  const cart = saved?.lines ?? null;
 
   return (
     <View style={styles.shop}>
@@ -44,11 +53,26 @@ export function ShopTab({
           onClose={() => setOpen(null)}
         />
       )}
-      {cart && cartOpen && (
+      {saved && cartOpen && (
         <CartScreen
-          cart={cart}
+          client={client}
+          maps={maps}
+          cart={saved.lines}
+          idempotencyKey={saved.idempotencyKey}
           onChange={onCartChange}
+          onPlaced={(orderId) => {
+            onPlaced();
+            setCartOpen(false);
+            setPlacedOrder(orderId);
+          }}
           onClose={() => setCartOpen(false)}
+        />
+      )}
+      {placedOrder && (
+        <OrderScreen
+          client={client}
+          orderId={placedOrder}
+          onClose={() => setPlacedOrder(null)}
         />
       )}
     </View>

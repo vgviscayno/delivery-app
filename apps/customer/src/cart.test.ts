@@ -4,8 +4,10 @@ import {
   amountInCart,
   cartTotal,
   changeAmount,
+  checkLine,
   EMPTY_CART,
   putLine,
+  refreshCart,
   removeLine,
   startingAmount,
 } from "./cart";
@@ -88,5 +90,95 @@ describe("cart", () => {
 
     expect(startingAmount(coarser, 375)).toBe(500);
     expect(startingAmount(coarser, 125)).toBe(250);
+  });
+});
+
+describe("checking a line against the catalog as it stands", () => {
+  const [line] = putLine(EMPTY_CART, ribeye, 375);
+  if (!line) throw new Error("the cart should hold the line just put in it");
+  const priced = (pricePerKgCentavos: number): Product => ({
+    ...ribeye,
+    price: {
+      ...ribeye.price,
+      type: "per_weight",
+      pricePerKgCentavos,
+      weightStepGrams: 125,
+      toleranceGrams: 250,
+    },
+  });
+
+  it("passes a line whose Product is unchanged", () => {
+    expect(checkLine(line, ribeye)).toEqual({ kind: "ok" });
+  });
+
+  it("takes a lower price without asking", () => {
+    expect(checkLine(line, priced(110000))).toEqual({
+      kind: "repriced",
+      rateCentavos: 110000,
+    });
+  });
+
+  it("flags a higher price rather than charging it", () => {
+    expect(checkLine(line, priced(130000))).toEqual({
+      kind: "price_rose",
+      rateCentavos: 130000,
+    });
+  });
+
+  it("flags a sold-out Product", () => {
+    expect(checkLine(line, { ...ribeye, available: false })).toEqual({
+      kind: "unavailable",
+    });
+  });
+
+  it("flags a Product the shop has deleted", () => {
+    expect(checkLine(line, undefined)).toEqual({ kind: "unavailable" });
+  });
+});
+
+describe("refreshing the cart when checkout opens", () => {
+  const longganisa: Product = {
+    ...tocino,
+    id: "longganisa",
+    name: "Longganisa",
+    price: { type: "per_unit", unitPriceCentavos: 20000 },
+  };
+  const cart = putLine(
+    putLine(putLine(EMPTY_CART, tocino, 2), ribeye, 375),
+    longganisa,
+    1,
+  );
+
+  it("applies lower prices, keeps the price shown for a rise, and keeps sold-out lines", () => {
+    const refreshed = refreshCart(cart, [
+      { ...tocino, price: { type: "per_unit", unitPriceCentavos: 17000 } },
+      {
+        ...ribeye,
+        price: {
+          ...ribeye.price,
+          type: "per_weight",
+          pricePerKgCentavos: 130000,
+          weightStepGrams: 125,
+          toleranceGrams: 250,
+        },
+      },
+      { ...longganisa, available: false },
+    ]);
+
+    expect(refreshed.cart.map((line) => [line.productId, line.price])).toEqual([
+      ["tocino", { type: "per_unit", unitPriceCentavos: 17000 }],
+      ["ribeye", ribeye.price],
+      ["longganisa", longganisa.price],
+    ]);
+    expect(refreshed.flags).toEqual({
+      ribeye: { kind: "price_rose", rateCentavos: 130000 },
+      longganisa: { kind: "unavailable" },
+    });
+  });
+
+  it("flags a line whose Product is no longer in the catalog", () => {
+    expect(refreshCart(cart, [tocino, ribeye]).flags).toEqual({
+      longganisa: { kind: "unavailable" },
+    });
   });
 });
