@@ -12,7 +12,7 @@ type OrderRow = Functions[typeof CUSTOMER_ORDER]["Returns"][number];
 type LineRow = Functions[typeof CUSTOMER_LINE_ITEMS]["Returns"][number];
 
 const PREP_STATUSES = ["received", "preparing", "ready"] as const;
-const DELIVERY_STATUSES = [
+const COURIER_STATUSES = [
   "unassigned",
   "assigned",
   "picked_up",
@@ -23,7 +23,7 @@ const DELIVERY_STATUSES = [
 ] as const;
 
 type PrepStatus = (typeof PREP_STATUSES)[number];
-type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+type CourierStatus = (typeof COURIER_STATUSES)[number];
 
 type LineItemPrice =
   | { readonly type: "per_unit"; readonly unitPriceCentavos: number }
@@ -53,7 +53,7 @@ export interface Order {
   readonly id: string;
   readonly deliveryDay: string;
   readonly prepStatus: PrepStatus;
-  readonly deliveryStatus: DeliveryStatus;
+  readonly courierStatus: CourierStatus;
   readonly deliveryFeeCentavos: number;
   readonly address: DeliveryAddress;
   readonly lines: readonly LineItem[];
@@ -131,9 +131,9 @@ function toOrder(row: OrderRow): Omit<Order, "lines"> {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
     prepStatus: oneOf(PREP_STATUSES, field(row.prep_status, "the prep status")),
-    deliveryStatus: oneOf(
-      DELIVERY_STATUSES,
-      field(row.delivery_status, "the Delivery status"),
+    courierStatus: oneOf(
+      COURIER_STATUSES,
+      field(row.courier_status, "the Courier status"),
     ),
     deliveryFeeCentavos: field(row.delivery_fee_centavos, "the Delivery fee"),
     address: {

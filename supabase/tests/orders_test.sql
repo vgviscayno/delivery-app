@@ -38,7 +38,7 @@ reset role;
 
 select tests.authenticate_as(current_setting('t.lia')::uuid);
 select results_eq(
-  $$ select id, delivery_day, prep_status, delivery_status, delivery_fee_centavos
+  $$ select id, delivery_day, prep_status, courier_status, delivery_fee_centavos
        from public.customer_order(current_setting('t.first')::uuid) $$,
   $$ values (current_setting('t.first')::uuid, '2026-12-08'::date, 'received'::text,
              'unassigned'::text, 5000) $$,

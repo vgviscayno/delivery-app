@@ -74,7 +74,7 @@ export type Database = {
                            },
 "customer_order":
 { Args: { "order_id": string }; Returns: {
-              "address_label": string,"arrival_contact_name": string,"arrival_contact_phone": string,"created_at": string,"delivery_day": string,"delivery_fee_centavos": number,"delivery_status": string,"formatted_address": string,"id": string,"landmark": string,"prep_status": string,"unit": string
+              "address_label": string,"arrival_contact_name": string,"arrival_contact_phone": string,"courier_status": string,"created_at": string,"delivery_day": string,"delivery_fee_centavos": number,"formatted_address": string,"id": string,"landmark": string,"prep_status": string,"unit": string
             }[]
                            },
 "deactivate_driver":

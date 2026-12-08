@@ -115,7 +115,7 @@ const orderRow = {
   id: ORDER,
   delivery_day: "2026-12-08",
   prep_status: "received",
-  delivery_status: "unassigned",
+  courier_status: "unassigned",
   delivery_fee_centavos: 5000,
   address_label: "Home",
   formatted_address: "12 Jupiter Street, Bel-Air, Makati City",
@@ -176,7 +176,7 @@ describe("fetchOrder", () => {
       id: ORDER,
       deliveryDay: "2026-12-08",
       prepStatus: "received",
-      deliveryStatus: "unassigned",
+      courierStatus: "unassigned",
       deliveryFeeCentavos: 5000,
       address: {
         label: "Home",

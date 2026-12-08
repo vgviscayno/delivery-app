@@ -1,6 +1,6 @@
 create type app.prep_status as enum ('received', 'preparing', 'ready');
 
-create type app.delivery_status as enum (
+create type app.courier_status as enum (
   'unassigned', 'assigned', 'picked_up', 'delivered', 'disputed', 'closed', 'cancelled'
 );
 
@@ -38,7 +38,7 @@ create index orders_customer_idx on app.orders (customer_id, created_at desc);
 create table app.deliveries (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null unique references app.orders (id),
-  status app.delivery_status not null default 'unassigned',
+  courier_status app.courier_status not null default 'unassigned',
   created_at timestamptz not null default app.now()
 );
 
@@ -312,7 +312,7 @@ returns table (
   id uuid,
   delivery_day date,
   prep_status text,
-  delivery_status text,
+  courier_status text,
   delivery_fee_centavos integer,
   address_label text,
   formatted_address text,
@@ -330,7 +330,7 @@ as $$
 begin
   return query
     select
-      o.id, o.delivery_day, o.prep_status::text, d.status::text, o.delivery_fee_centavos,
+      o.id, o.delivery_day, o.prep_status::text, d.courier_status::text, o.delivery_fee_centavos,
       o.address_label, o.formatted_address, o.unit, o.landmark, o.arrival_contact_name,
       o.arrival_contact_phone, o.created_at
     from app.orders o
@@ -350,7 +350,7 @@ returns table (
   id uuid,
   delivery_day date,
   prep_status text,
-  delivery_status text,
+  courier_status text,
   delivery_fee_centavos integer,
   address_label text,
   formatted_address text,
@@ -371,7 +371,7 @@ end
 $$;
 
 comment on function public.customer_order(uuid) is
-  'One of the signed-in customer''s own Orders with its Delivery''s status. Another''s is not found. Active customers only.';
+  'One of the signed-in customer''s own Orders with its Delivery''s Courier status. Another''s is not found. Active customers only.';
 
 revoke execute on function public.customer_order(uuid) from public, anon;
 grant execute on function public.customer_order(uuid) to authenticated, service_role;

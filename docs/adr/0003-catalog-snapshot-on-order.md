@@ -24,7 +24,7 @@ Both models protect placed Orders from later edits. Snapshotting was chosen beca
 ## Consequences
 
 - Order line items keep a `product_id` **reference in addition to** the snapshot — for "buy again", analytics, and linking back to the current listing. Because that reference can outlive the Product, the Product is **soft-deleted** (`deleted_at`), not hard-deleted, so the pointer never dangles.
-- The snapshot fixes *price* at submission for per-unit items; for by-weight items the snapshot fixes the *rate*, and the final line total is set at packing (ticket 27). "Agreed" means agreed-at-submission — an in-flight cart holding a since-changed Product is re-quoted fresh at checkout (ticket 29), never silently.
+- The snapshot fixes *price* at submission for per-unit items; for by-weight items the snapshot fixes the *rate*, and the final line total is set at packing (ticket 27). "Agreed" means agreed-at-submission — an in-flight cart holding a since-changed Product is re-quoted fresh at checkout (ticket 29), and a price rise is never applied silently. Amended by #65: a rise fails submission (`price_rose`) and is flagged in the cart until the customer removes the line; a drop is applied without a flag, both at the checkout refresh and at submission, because charging less than the quote takes nothing from what the customer agreed to.
 - The catalog carries no history of its own. If a future need arises to audit past catalog states (e.g. "what did this Product cost last month" independent of any Order), that is a fresh decision — this ADR deliberately stores no such trail.
 
 ## Extension: delivery addresses (ticket 33)
