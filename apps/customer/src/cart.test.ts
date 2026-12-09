@@ -136,6 +136,15 @@ describe("checking a line against the catalog as it stands", () => {
   it("flags a Product the shop has deleted", () => {
     expect(checkLine(line, undefined)).toEqual({ kind: "unavailable" });
   });
+
+  it("flags a Product whose price type changed, since the line's amount is in the old unit", () => {
+    expect(
+      checkLine(line, {
+        ...ribeye,
+        price: { type: "per_unit", unitPriceCentavos: 115000 },
+      }),
+    ).toEqual({ kind: "unavailable" });
+  });
 });
 
 describe("refreshing the cart when checkout opens", () => {
