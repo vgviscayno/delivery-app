@@ -69,7 +69,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const {
     cart,
     change: changeCart,
-    placed,
+    startNewCart,
     unconfirmed,
     hold,
   } = useCart(session.status === "customer" ? session.account.id : null);
@@ -162,7 +162,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
           unconfirmed={unconfirmed}
           onUnconfirmed={hold}
           onCartChange={changeCart}
-          onPlaced={placed}
+          onPlaced={startNewCart}
         />
       ) : tab === "Orders" ? (
         <Text style={styles.detail}>No orders yet.</Text>

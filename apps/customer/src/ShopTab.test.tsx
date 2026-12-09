@@ -23,7 +23,7 @@ vi.mock("./device-storage", async () => {
 });
 
 function Shop({ client }: { client: CourierClient }) {
-  const { cart, change, placed, unconfirmed, hold } = useCart("lia");
+  const { cart, change, startNewCart, unconfirmed, hold } = useCart("lia");
   return (
     <ShopTab
       client={client}
@@ -32,7 +32,7 @@ function Shop({ client }: { client: CourierClient }) {
       unconfirmed={unconfirmed}
       onCartChange={change}
       onUnconfirmed={hold}
-      onPlaced={placed}
+      onPlaced={startNewCart}
     />
   );
 }

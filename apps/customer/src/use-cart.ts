@@ -13,7 +13,7 @@ interface Held extends SavedCart {
 export function useCart(userId: string | null): {
   cart: SavedCart | null;
   change: CartChange;
-  placed: () => void;
+  startNewCart: () => void;
   unconfirmed: OrderSubmission | null;
   hold: (submission: OrderSubmission | null) => void;
 } {
@@ -39,7 +39,7 @@ export function useCart(userId: string | null): {
     [],
   );
 
-  const placed = useCallback(() => {
+  const startNewCart = useCallback(() => {
     const next = cartStore.fresh();
     setHeld(
       (current) => current && { ...current, ...next, edited: true, unconfirmed: null },
@@ -59,7 +59,7 @@ export function useCart(userId: string | null): {
   }, [held]);
 
   const cart = held?.owner === userId ? held : null;
-  return { cart, change, placed, unconfirmed: cart?.unconfirmed ?? null, hold };
+  return { cart, change, startNewCart, unconfirmed: cart?.unconfirmed ?? null, hold };
 }
 
 export function clearCart(): void {

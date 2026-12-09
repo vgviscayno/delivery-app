@@ -95,7 +95,7 @@ interface LiveRate {
   readonly rateCentavos: number;
 }
 
-function compare(line: CartLine, live: LiveRate | null): LineCheck {
+function checkRate(line: CartLine, live: LiveRate | null): LineCheck {
   if (live === null || live.type !== line.price.type) return { kind: "unavailable" };
   const shown = rateOf(line.price);
   if (live.rateCentavos > shown)
@@ -106,7 +106,7 @@ function compare(line: CartLine, live: LiveRate | null): LineCheck {
 }
 
 export function checkLine(line: CartLine, product: Product | undefined): LineCheck {
-  return compare(
+  return checkRate(
     line,
     product?.available
       ? { type: product.price.type, rateCentavos: rateOf(product.price) }
@@ -141,7 +141,7 @@ export function refusalFlags(cart: Cart, failures: readonly SubmitFailure[]): Li
     if (failure.kind === "today_closed") continue;
     const line = cart.find((candidate) => candidate.productId === failure.productId);
     if (!line) continue;
-    const check = compare(
+    const check = checkRate(
       line,
       failure.kind === "unavailable"
         ? null

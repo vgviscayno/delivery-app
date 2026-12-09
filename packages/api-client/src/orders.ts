@@ -101,7 +101,7 @@ export async function submitOrder(
       })),
     },
   });
-  if (error) throw await refusal(error);
+  if (error) throw await submitError(error);
 
   const result = toSubmitResult(data);
   if (!result) {
@@ -196,7 +196,10 @@ function oneOf<T extends string>(allowed: readonly T[], value: string): T {
 
 class SubmitRefused extends ApiError {}
 
-async function refusal(error: { message: string; context?: unknown }): Promise<ApiError> {
+async function submitError(error: {
+  message: string;
+  context?: unknown;
+}): Promise<ApiError> {
   if (error.context instanceof Response) {
     const body = await error.context.json().catch(() => null);
     const message = typeof body?.error === "string" ? body.error : error.message;
