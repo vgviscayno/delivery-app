@@ -1,4 +1,9 @@
-import { type CourierClient, fetchCatalog, productPhotoUrls } from "@courier/api-client";
+import {
+  type CourierClient,
+  fetchCatalog,
+  type OrderSubmission,
+  productPhotoUrls,
+} from "@courier/api-client";
 import { type Product, shelfPrice } from "@courier/domain";
 import { useState } from "react";
 import {
@@ -27,13 +32,17 @@ export function ShopTab({
   client,
   maps,
   saved,
+  unconfirmed,
   onCartChange,
+  onUnconfirmed,
   onPlaced,
 }: {
   client: CourierClient;
   maps: MapSetup;
   saved: SavedCart | null;
+  unconfirmed: OrderSubmission | null;
   onCartChange: CartChange;
+  onUnconfirmed: (submission: OrderSubmission | null) => void;
   onPlaced: () => void;
 }) {
   const [open, setOpen] = useState<Product | null>(null);
@@ -49,6 +58,7 @@ export function ShopTab({
         <ProductSheet
           product={open}
           inCart={amountInCart(cart, open.id)}
+          locked={unconfirmed !== null}
           onPut={(amount) => onCartChange((current) => putLine(current, open, amount))}
           onClose={() => setOpen(null)}
         />
@@ -59,6 +69,8 @@ export function ShopTab({
           maps={maps}
           cart={saved.lines}
           idempotencyKey={saved.idempotencyKey}
+          unconfirmed={unconfirmed}
+          onUnconfirmed={onUnconfirmed}
           onChange={onCartChange}
           onPlaced={(orderId) => {
             onPlaced();

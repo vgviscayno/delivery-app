@@ -1,129 +1,23 @@
-import type { CourierClient } from "@courier/api-client";
-import type { Product } from "@courier/domain";
+import type { CourierClient, OrderSubmission } from "@courier/api-client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { fromPartial } from "@total-typescript/shoehorn";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartScreen } from "./CartScreen";
 import { type Cart, EMPTY_CART, putLine } from "./cart";
-import type { Mapbox, MapSetup } from "./mapbox";
+import {
+  fakeClient,
+  HOME,
+  KEY,
+  maps,
+  ORDER,
+  productRow,
+  ribeye,
+  serverFailed,
+  tocino,
+  unreachable,
+} from "./checkout-fakes";
 
 vi.mock("./PinMap", () => ({ PinMap: () => null }));
-
-const ORDER = "0e000000-0000-4000-8000-000000000001";
-const KEY = "1d000000-0000-4000-8000-000000000001";
-
-const tocino: Product = {
-  id: "9d000000-0000-4000-8000-00000000000a",
-  name: "Tocino",
-  description: null,
-  photoPath: null,
-  available: true,
-  price: { type: "per_unit", unitPriceCentavos: 18550 },
-};
-
-const ribeye: Product = {
-  id: "9d000000-0000-4000-8000-00000000000b",
-  name: "Ribeye",
-  description: null,
-  photoPath: null,
-  available: true,
-  price: {
-    type: "per_weight",
-    pricePerKgCentavos: 115000,
-    weightStepGrams: 250,
-    toleranceGrams: 50,
-  },
-};
-
-const productRow = (product: Product, overrides: object = {}) => ({
-  id: product.id,
-  name: product.name,
-  description: null,
-  photo_path: null,
-  price_type: product.price.type,
-  unit_price_centavos:
-    product.price.type === "per_unit" ? product.price.unitPriceCentavos : null,
-  price_per_kg_centavos:
-    product.price.type === "per_weight" ? product.price.pricePerKgCentavos : null,
-  weight_step_grams:
-    product.price.type === "per_weight" ? product.price.weightStepGrams : null,
-  tolerance_grams:
-    product.price.type === "per_weight" ? product.price.toleranceGrams : null,
-  available: true,
-  ...overrides,
-});
-
-const addressRow = (id: string, label: string, isDefault: boolean) => ({
-  id,
-  label,
-  latitude: 14.5551,
-  longitude: 121.0247,
-  formatted_address: `${label} street, Makati City`,
-  unit: null,
-  landmark: null,
-  arrival_contact_name: null,
-  arrival_contact_phone: null,
-  is_default: isDefault,
-  created_at: "2026-12-01T08:00:00+08:00",
-});
-
-const HOME = "ad000000-0000-4000-8000-000000000001";
-const OFFICE = "ad000000-0000-4000-8000-000000000002";
-
-const rows = (...data: object[]) => ({ data, error: null });
-
-const settings = {
-  shop_settings: rows({
-    same_day_cutoff_buffer_minutes: 30,
-    delivery_radius_meters: 5000,
-    delivery_fee_centavos: 5000,
-    shop_phone: "+639170000000",
-    qr_ph_image_path: null,
-    end_of_day: "16:00:00",
-    dark_threshold_minutes: 10,
-    time_confirmation_cutoff: null,
-    updated_at: "2026-10-25T07:00:00+00:00",
-  }),
-  ordering_window: rows(),
-  shop_closures: rows(),
-};
-
-function fakeClient({
-  products = [productRow(tocino), productRow(ribeye)],
-  addresses = [addressRow(OFFICE, "Office", false), addressRow(HOME, "Home", true)],
-  submitted = { order_id: ORDER },
-}: {
-  products?: object[];
-  addresses?: object[];
-  submitted?: unknown;
-}) {
-  const results: Record<string, { data: unknown; error: unknown }> = {
-    ...settings,
-    customer_addresses: rows(...addresses),
-  };
-  const tables: Record<string, object[]> = {
-    catalog_products: products,
-    catalog_categories: [],
-    catalog_memberships: [],
-  };
-  const query = (data: object[]) => {
-    const settled = Object.assign(Promise.resolve({ data, error: null }), {
-      order: () => settled,
-    });
-    return settled;
-  };
-  return fromPartial<CourierClient>({
-    rpc: vi.fn((name: string) => Promise.resolve(results[name])),
-    from: vi.fn((name: string) => ({ select: () => query(tables[name] ?? []) })),
-    functions: { invoke: vi.fn().mockResolvedValue({ data: submitted, error: null }) },
-  });
-}
-
-const maps: MapSetup = {
-  kind: "configured",
-  mapbox: fromPartial<Mapbox>({}),
-};
 
 function Checkout({
   client,
@@ -135,12 +29,15 @@ function Checkout({
   onPlaced?: (orderId: string) => void;
 }) {
   const [cart, setCart] = useState(start);
+  const [unconfirmed, setUnconfirmed] = useState<OrderSubmission | null>(null);
   return (
     <CartScreen
       client={client}
       maps={maps}
       cart={cart}
       idempotencyKey={KEY}
+      unconfirmed={unconfirmed}
+      onUnconfirmed={setUnconfirmed}
       onChange={(edit) => setCart(edit)}
       onPlaced={onPlaced}
       onClose={() => {}}
@@ -230,5 +127,99 @@ describe("checkout", () => {
 
     await waitFor(() => expect(screen.queryByText("Sold out")).toBeNull());
     expect(screen.queryByText("Tocino")).toBeNull();
+  });
+
+  it("resends a submission whose reply was lost and lands on the placed Order", async () => {
+    const client = fakeClient({ failures: [unreachable, serverFailed] });
+    const onPlaced = vi.fn();
+    await render(<Checkout client={client} start={twoTocino} onPlaced={onPlaced} />);
+    const place = await screen.findByRole("button", { name: "Place order" });
+    await screen.findByLabelText(/^Delivery fee,/);
+
+    vi.useFakeTimers();
+    fireEvent.press(place);
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+
+    await waitFor(() => expect(onPlaced).toHaveBeenCalledWith(ORDER));
+    expect(client.functions.invoke).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText(/couldn't confirm/i)).toBeNull();
+  });
+
+  it("freezes the cart behind Try again when no answer comes, then resends it unchanged", async () => {
+    const client = fakeClient({ failures: [unreachable, serverFailed, unreachable] });
+    const onPlaced = vi.fn();
+    await render(<Checkout client={client} start={twoTocino} onPlaced={onPlaced} />);
+    const place = await screen.findByRole("button", { name: "Place order" });
+    await screen.findByLabelText(/^Delivery fee,/);
+
+    vi.useFakeTimers();
+    fireEvent.press(place);
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+
+    expect(
+      await screen.findByText("We couldn't confirm your order. Check your connection."),
+    ).toBeTruthy();
+    for (const control of [
+      screen.getByRole("button", { name: "One more" }),
+      screen.getByRole("button", { name: "One fewer" }),
+      screen.getByRole("button", { name: "Remove Tocino" }),
+      screen.getByRole("radio", { name: /Office/ }),
+    ]) {
+      expect(control.props.accessibilityState).toMatchObject({ disabled: true });
+    }
+    expect(screen.queryByRole("button", { name: "Place order" })).toBeNull();
+
+    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(onPlaced).toHaveBeenCalledWith(ORDER));
+    const sent = vi.mocked(client.functions.invoke).mock.calls;
+    expect(sent).toHaveLength(4);
+    expect(sent[3]).toEqual(sent[0]);
+  });
+
+  it("leaves the cart editable after a definite refusal, without resending", async () => {
+    const client = fakeClient({
+      submitted: {
+        failures: [{ kind: "price_rose", product_id: tocino.id, rate_centavos: 19000 }],
+      },
+    });
+    await render(<Checkout client={client} start={twoTocino} />);
+
+    fireEvent.press(await screen.findByRole("button", { name: "Place order" }));
+
+    expect(await screen.findByText("Now ₱190 (was ₱185.50)")).toBeTruthy();
+    expect(client.functions.invoke).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/couldn't confirm/i)).toBeNull();
+    for (const control of [
+      screen.getByRole("button", { name: "One more" }),
+      screen.getByRole("button", { name: "Remove Tocino" }),
+      screen.getByRole("radio", { name: /Office/ }),
+    ]) {
+      expect(control.props.accessibilityState).toMatchObject({ disabled: false });
+    }
+  });
+
+  it("leaves the cart editable when the Address was deleted, without resending", async () => {
+    const client = fakeClient({
+      failures: [
+        () => ({
+          message: "Edge Function returned a non-2xx status code",
+          context: new Response(JSON.stringify({ error: "Address not found" }), {
+            status: 404,
+          }),
+        }),
+      ],
+    });
+    await render(<Checkout client={client} start={twoTocino} />);
+
+    fireEvent.press(await screen.findByRole("button", { name: "Place order" }));
+
+    expect(await screen.findByText("That Address is no longer saved.")).toBeTruthy();
+    expect(client.functions.invoke).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Remove Tocino" }).props.accessibilityState,
+    ).toMatchObject({ disabled: false });
   });
 });

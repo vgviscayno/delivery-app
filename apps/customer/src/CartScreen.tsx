@@ -7,7 +7,10 @@ import {
   fetchCatalog,
   fetchShopSettings,
   isAccountRefusal,
+  isOutcomeUnknown,
+  type OrderSubmission,
   type SubmitFailure,
+  type SubmitResult,
   submitOrder,
 } from "@courier/api-client";
 import {
@@ -46,6 +49,8 @@ interface CartScreenProps {
   readonly maps: MapSetup;
   readonly cart: Cart;
   readonly idempotencyKey: string;
+  readonly unconfirmed: OrderSubmission | null;
+  readonly onUnconfirmed: (submission: OrderSubmission | null) => void;
   readonly onChange: CartChange;
   readonly onPlaced: (orderId: string) => void;
   readonly onClose: () => void;
@@ -56,6 +61,8 @@ export function CartScreen({
   maps,
   cart,
   idempotencyKey,
+  unconfirmed,
+  onUnconfirmed,
   onChange,
   onPlaced,
   onClose,
@@ -85,27 +92,29 @@ export function CartScreen({
   const address = addresses.state === "ready" ? deliverTo(addresses.value, chosen) : null;
   const flags = lineFlags(cart, products, refused);
 
+  const locked = placing || unconfirmed !== null;
+
+  const refuse = (failure: unknown) => {
+    if (isAccountRefusal(failure)) return;
+    if (failure instanceof ApiError && failure.code === ADDRESS_GONE) reloadAddresses();
+    setError(customerMessage(failure));
+  };
+
   const place = async () => {
-    if (!address) return;
+    const submission =
+      unconfirmed ?? (address && submissionOf(idempotencyKey, address, cart));
+    if (!submission) return;
     setPlacing(true);
     setError(undefined);
     try {
-      const result = await submitOrder(client, {
-        idempotencyKey,
-        addressId: address.id,
-        lines: cart.map((line) => ({
-          productId: line.productId,
-          priceType: line.price.type,
-          amount: line.amount,
-          rateCentavos: rateOf(line.price),
-        })),
-      });
+      const result = await submitSurely(client, submission);
+      onUnconfirmed(null);
       if (result.ok) onPlaced(result.orderId);
       else setRefused(result.failures);
     } catch (failure) {
-      if (isAccountRefusal(failure)) return;
-      if (failure instanceof ApiError && failure.code === ADDRESS_GONE) reloadAddresses();
-      setError(customerMessage(failure));
+      const unknown = isOutcomeUnknown(failure);
+      onUnconfirmed(unknown ? submission : null);
+      if (!unknown) refuse(failure);
     } finally {
       setPlacing(false);
     }
@@ -133,13 +142,19 @@ export function CartScreen({
           ListHeaderComponent={refreshFailed ? <RefreshFailed /> : undefined}
           ListFooterComponent={
             cart.length > 0 ? (
-              <DeliverTo addresses={addresses} chosen={address} onChoose={setChosen} />
+              <DeliverTo
+                addresses={addresses}
+                chosen={address}
+                locked={locked}
+                onChoose={setChosen}
+              />
             ) : undefined
           }
           renderItem={({ item }) => (
             <Line
               line={item}
               flag={flags[item.productId]}
+              locked={locked}
               onAmount={(amount) =>
                 onChange((current) => changeAmount(current, item.productId, amount))
               }
@@ -151,8 +166,9 @@ export function CartScreen({
           <Footer
             cart={cart}
             settings={settings}
-            error={error}
+            error={unconfirmed ? UNCONFIRMED : error}
             placing={placing}
+            retrying={unconfirmed !== null}
             canPlace={address !== null}
             onPlace={() => void place()}
           />
@@ -160,6 +176,42 @@ export function CartScreen({
       </View>
     </Modal>
   );
+}
+
+const UNCONFIRMED = "We couldn't confirm your order. Check your connection.";
+
+function submissionOf(
+  idempotencyKey: string,
+  address: Address,
+  cart: Cart,
+): OrderSubmission {
+  return {
+    idempotencyKey,
+    addressId: address.id,
+    lines: cart.map((line) => ({
+      productId: line.productId,
+      priceType: line.price.type,
+      amount: line.amount,
+      rateCentavos: rateOf(line.price),
+    })),
+  };
+}
+
+const RETRY_DELAYS_MS = [1000, 3000];
+
+async function submitSurely(
+  client: CourierClient,
+  submission: OrderSubmission,
+): Promise<SubmitResult> {
+  for (const delay of RETRY_DELAYS_MS) {
+    try {
+      return await submitOrder(client, submission);
+    } catch (failure) {
+      if (!isOutcomeUnknown(failure)) throw failure;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  return submitOrder(client, submission);
 }
 
 function useCatalogRefresh(
@@ -202,10 +254,12 @@ function RefreshFailed() {
 function DeliverTo({
   addresses,
   chosen,
+  locked,
   onChoose,
 }: {
   addresses: Loaded<Address[]>;
   chosen: Address | null;
+  locked: boolean;
   onChoose: (id: string) => void;
 }) {
   if (addresses.state === "loading") return null;
@@ -216,6 +270,7 @@ function DeliverTo({
     <AddressPicker
       addresses={addresses.value}
       chosen={chosen?.id ?? null}
+      locked={locked}
       onChoose={onChoose}
     />
   );
@@ -226,6 +281,7 @@ function Footer({
   settings,
   error,
   placing,
+  retrying,
   canPlace,
   onPlace,
 }: {
@@ -233,6 +289,7 @@ function Footer({
   settings: Loaded<ShopSettings>;
   error: string | undefined;
   placing: boolean;
+  retrying: boolean;
   canPlace: boolean;
   onPlace: () => void;
 }) {
@@ -252,7 +309,7 @@ function Footer({
         onPress={onPlace}
       >
         <Text style={styles.placeLabel}>
-          {placing ? "Placing order…" : "Place order"}
+          {placing ? "Placing your order…" : retrying ? "Try again" : "Place order"}
         </Text>
       </Pressable>
     </View>
@@ -282,10 +339,12 @@ function lineFlags(
 function AddressPicker({
   addresses,
   chosen,
+  locked,
   onChoose,
 }: {
   addresses: readonly Address[];
   chosen: string | null;
+  locked: boolean;
   onChoose: (id: string) => void;
 }) {
   return (
@@ -300,9 +359,14 @@ function AddressPicker({
         return (
           <Pressable
             key={address.id}
-            style={[styles.address, checked && styles.addressChosen]}
+            style={[
+              styles.address,
+              checked && styles.addressChosen,
+              locked && styles.locked,
+            ]}
             accessibilityRole="radio"
-            accessibilityState={{ checked }}
+            accessibilityState={{ checked, disabled: locked }}
+            disabled={locked}
             accessibilityLabel={[address.label, ...lines].join(", ")}
             onPress={() => onChoose(address.id)}
           >
@@ -347,11 +411,13 @@ function Totals({ cart, feeCentavos }: { cart: Cart; feeCentavos: number }) {
 function Line({
   line,
   flag,
+  locked,
   onAmount,
   onRemove,
 }: {
   line: CartLine;
   flag: LineFlag | undefined;
+  locked: boolean;
   onAmount: (amount: number) => void;
   onRemove: () => void;
 }) {
@@ -363,11 +429,18 @@ function Line({
       </View>
       <Text style={styles.note}>{amountLabel(line)}</Text>
       {flag && <Text style={styles.flag}>{flagLabel(line, flag)}</Text>}
-      <AmountPicker price={line.price} amount={line.amount} onChange={onAmount} />
+      <AmountPicker
+        price={line.price}
+        amount={line.amount}
+        locked={locked}
+        onChange={onAmount}
+      />
       <Pressable
-        style={styles.remove}
+        style={[styles.remove, locked && styles.locked]}
         accessibilityRole="button"
         accessibilityLabel={`Remove ${line.name}`}
+        accessibilityState={{ disabled: locked }}
+        disabled={locked}
         onPress={onRemove}
       >
         <Text style={styles.removeLabel}>Remove</Text>
@@ -422,6 +495,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   addressChosen: { borderColor: "#1f5fbf", borderWidth: 2 },
+  locked: { opacity: 0.4 },
   footer: { padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: "#e2e5e9" },
   totals: { gap: 4 },
   totalRow: { flexDirection: "row", justifyContent: "space-between" },

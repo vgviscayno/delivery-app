@@ -110,6 +110,10 @@ export async function submitOrder(
   return result;
 }
 
+export function isOutcomeUnknown(error: unknown): boolean {
+  return !(error instanceof SubmitRefused);
+}
+
 export async function fetchOrder(client: CourierClient, orderId: string): Promise<Order> {
   const [order, lines] = await Promise.all([
     client.rpc(CUSTOMER_ORDER, { order_id: orderId }),
@@ -190,12 +194,16 @@ function oneOf<T extends string>(allowed: readonly T[], value: string): T {
   return match;
 }
 
+class SubmitRefused extends ApiError {}
+
 async function refusal(error: { message: string; context?: unknown }): Promise<ApiError> {
   if (error.context instanceof Response) {
     const body = await error.context.json().catch(() => null);
     const message = typeof body?.error === "string" ? body.error : error.message;
     const code = error.context.status === 404 ? ADDRESS_GONE : body?.code;
-    return new ApiError(SUBMIT_ORDER, { message, code });
+    return error.context.status < 500
+      ? new SubmitRefused(SUBMIT_ORDER, { message, code })
+      : new ApiError(SUBMIT_ORDER, { message, code });
   }
   return new ApiError(SUBMIT_ORDER, error);
 }

@@ -2,7 +2,12 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { ADDRESS_GONE } from "./addresses.js";
 import type { CourierClient } from "./client.js";
-import { fetchOrder, type OrderSubmission, submitOrder } from "./orders.js";
+import {
+  fetchOrder,
+  isOutcomeUnknown,
+  type OrderSubmission,
+  submitOrder,
+} from "./orders.js";
 
 const ORDER = "0e000000-0000-4000-8000-000000000001";
 const HOME = "ad000000-0000-4000-8000-000000000001";
@@ -108,6 +113,52 @@ describe("submitOrder", () => {
     });
 
     await expect(submitOrder(client, submission)).rejects.toThrow(/submit-order failed/);
+  });
+});
+
+describe("isOutcomeUnknown", () => {
+  const failed = async (error: unknown) => {
+    const { client } = fakeClient({ invoke: { data: null, error } });
+    return submitOrder(client, submission).catch((thrown: unknown) => thrown);
+  };
+  const status = (code: number, body: object) => ({
+    message: "Edge Function returned a non-2xx status code",
+    context: new Response(JSON.stringify(body), { status: code }),
+  });
+
+  it("cannot tell whether the Order was placed when the request never got an answer", async () => {
+    const thrown = await failed({
+      name: "FunctionsFetchError",
+      message: "Failed to send a request to the Edge Function",
+      context: new TypeError("Network request failed"),
+    });
+
+    expect(isOutcomeUnknown(thrown)).toBe(true);
+  });
+
+  it("cannot tell whether the Order was placed when the server failed", async () => {
+    expect(isOutcomeUnknown(await failed(status(500, { error: "boom" })))).toBe(true);
+    expect(isOutcomeUnknown(await failed(status(503, { error: "busy" })))).toBe(true);
+  });
+
+  it("cannot tell whether the Order was placed when the reply was unreadable", async () => {
+    const { client } = fakeClient({ invoke: { data: { nonsense: true }, error: null } });
+    const thrown = await submitOrder(client, submission).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(isOutcomeUnknown(thrown)).toBe(true);
+  });
+
+  it("knows no Order was placed when the function refused the submission", async () => {
+    expect(isOutcomeUnknown(await failed(status(400, { error: "bad" })))).toBe(false);
+    expect(isOutcomeUnknown(await failed(status(401, { error: "who?" })))).toBe(false);
+    expect(
+      isOutcomeUnknown(await failed(status(403, { code: "PT403", error: "no" }))),
+    ).toBe(false);
+    expect(
+      isOutcomeUnknown(await failed(status(404, { error: "Address not found" }))),
+    ).toBe(false);
   });
 });
 

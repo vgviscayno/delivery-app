@@ -1,3 +1,4 @@
+import type { OrderSubmission } from "@courier/api-client";
 import { useCallback, useEffect, useState } from "react";
 import type { CartChange } from "./cart";
 import type { SavedCart } from "./cart-store";
@@ -6,12 +7,15 @@ import { cartStore } from "./device-storage";
 interface Held extends SavedCart {
   readonly owner: string;
   readonly edited: boolean;
+  readonly unconfirmed: OrderSubmission | null;
 }
 
 export function useCart(userId: string | null): {
   cart: SavedCart | null;
   change: CartChange;
   placed: () => void;
+  unconfirmed: OrderSubmission | null;
+  hold: (submission: OrderSubmission | null) => void;
 } {
   const [held, setHeld] = useState<Held | null>(null);
 
@@ -19,7 +23,7 @@ export function useCart(userId: string | null): {
     if (userId === null) return;
     let live = true;
     void cartStore.load(userId).then((saved) => {
-      if (live) setHeld({ owner: userId, ...saved, edited: false });
+      if (live) setHeld({ owner: userId, ...saved, edited: false, unconfirmed: null });
     });
     return () => {
       live = false;
@@ -37,7 +41,13 @@ export function useCart(userId: string | null): {
 
   const placed = useCallback(() => {
     const next = cartStore.fresh();
-    setHeld((current) => current && { ...current, ...next, edited: true });
+    setHeld(
+      (current) => current && { ...current, ...next, edited: true, unconfirmed: null },
+    );
+  }, []);
+
+  const hold = useCallback((unconfirmed: OrderSubmission | null) => {
+    setHeld((current) => current && { ...current, unconfirmed });
   }, []);
 
   useEffect(() => {
@@ -48,7 +58,8 @@ export function useCart(userId: string | null): {
     }
   }, [held]);
 
-  return { cart: held?.owner === userId ? held : null, change, placed };
+  const cart = held?.owner === userId ? held : null;
+  return { cart, change, placed, unconfirmed: cart?.unconfirmed ?? null, hold };
 }
 
 export function clearCart(): void {

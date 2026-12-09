@@ -70,6 +70,8 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
     cart,
     change: changeCart,
     placed,
+    unconfirmed,
+    hold,
   } = useCart(session.status === "customer" ? session.account.id : null);
 
   useEffect(() => refreshWhileActive(client, AppState), [client]);
@@ -157,6 +159,8 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
           client={client}
           maps={maps}
           saved={cart}
+          unconfirmed={unconfirmed}
+          onUnconfirmed={hold}
           onCartChange={changeCart}
           onPlaced={placed}
         />

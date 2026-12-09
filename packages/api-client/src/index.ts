@@ -83,6 +83,7 @@ export {
 } from "./drivers.js";
 export {
   fetchOrder,
+  isOutcomeUnknown,
   type Order,
   type OrderSubmission,
   type SubmitFailure,
