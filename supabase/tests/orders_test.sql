@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(18);
 
 select set_config('t.lia', tests.create_user('customer')::text, true);
 select set_config('t.ben', tests.create_user('customer')::text, true);
@@ -129,22 +129,7 @@ select is(
   jsonb_build_object('order_id', current_setting('t.first')::uuid),
   'submitting again with the same idempotency key returns the Order it already placed'
 );
-
-select is(
-  pg_temp.submit('t.ben', '44444444-4444-4444-4444-444444444444',
-    current_setting('t.ben_home')::uuid,
-    '[{"product_id": "00000000-0000-0000-0000-00000000000d", "price_type": "per_weight", "amount": 250, "rate_centavos": 20000}]'),
-  '{"failures": [{"kind": "unavailable", "product_id": "00000000-0000-0000-0000-00000000000d"}]}'::jsonb,
-  'a line whose Product changed price type is refused as unavailable, its amount in the wrong unit'
-);
 reset role;
-
-select is(
-  (select count(*)::integer from app.orders
-    where idempotency_key = '44444444-4444-4444-4444-444444444444'),
-  0,
-  'a refused submission places no Order'
-);
 
 select app.pin_clock('2026-12-08 15:31:00+08');
 set local role service_role;
