@@ -1,12 +1,10 @@
 import type { SubmitFailure } from "@courier/api-client";
 import {
-  estimatedPeso,
-  formatPeso,
-  formatWeight,
   lineTotalCentavos,
   type Price,
   type PriceType,
   type Product,
+  pesoLabel,
 } from "@courier/domain";
 
 export interface CartLine {
@@ -54,10 +52,6 @@ export function startingAmount(price: Price, inCart: number | undefined): number
   return Math.max(Math.round((inCart ?? step) / step), 1) * step;
 }
 
-export function amountLabel({ price, amount }: Priced): string {
-  return price.type === "per_weight" ? `~${formatWeight(amount)}` : `${amount} ×`;
-}
-
 function lineTotal(line: Priced): number {
   return line.price.type === "per_unit"
     ? line.price.unitPriceCentavos * line.amount
@@ -65,10 +59,7 @@ function lineTotal(line: Priced): number {
 }
 
 export function lineTotalLabel(line: Priced): string {
-  const centavos = lineTotal(line);
-  return line.price.type === "per_weight"
-    ? estimatedPeso(centavos)
-    : formatPeso(centavos);
+  return pesoLabel(lineTotal(line), line.price.type === "per_weight");
 }
 
 export function cartTotal(cart: Cart): { centavos: number; estimated: boolean } {
@@ -80,7 +71,7 @@ export function cartTotal(cart: Cart): { centavos: number; estimated: boolean } 
 
 export function cartTotalLabel(cart: Cart): string {
   const { centavos, estimated } = cartTotal(cart);
-  return estimated ? estimatedPeso(centavos) : formatPeso(centavos);
+  return pesoLabel(centavos, estimated);
 }
 
 export type LineCheck =

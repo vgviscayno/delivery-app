@@ -1,8 +1,8 @@
-import { formatWeight, type Product, shelfPrice } from "@courier/domain";
+import { amountLabel, formatWeight, type Product, shelfPrice } from "@courier/domain";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { AmountPicker } from "./AmountPicker";
-import { amountLabel, lineTotalLabel, startingAmount } from "./cart";
+import { lineTotalLabel, startingAmount } from "./cart";
 
 export function ProductSheet({
   product,

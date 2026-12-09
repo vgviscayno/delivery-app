@@ -14,9 +14,10 @@ import {
   submitOrder,
 } from "@courier/api-client";
 import {
-  estimatedPeso,
+  amountLabel,
   formatPeso,
   type Product,
+  pesoLabel,
   type ShopSettings,
   shelfPrice,
 } from "@courier/domain";
@@ -26,7 +27,6 @@ import { AddressEntry } from "./AddressEntry";
 import { AmountPicker } from "./AmountPicker";
 import { addressLines } from "./address-lines";
 import {
-  amountLabel,
   type Cart,
   type CartChange,
   type CartLine,
@@ -386,11 +386,10 @@ function AddressPicker({
 
 function Totals({ cart, feeCentavos }: { cart: Cart; feeCentavos: number }) {
   const goods = cartTotal(cart);
-  const peso = goods.estimated ? estimatedPeso : formatPeso;
   const rows: [string, string][] = [
-    ["Items", peso(goods.centavos)],
+    ["Items", pesoLabel(goods.centavos, goods.estimated)],
     ["Delivery fee", formatPeso(feeCentavos)],
-    ["Total", peso(goods.centavos + feeCentavos)],
+    ["Total", pesoLabel(goods.centavos + feeCentavos, goods.estimated)],
   ];
   return (
     <View style={styles.totals}>

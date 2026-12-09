@@ -1,5 +1,5 @@
 import { type CourierClient, fetchOrder, type Order } from "@courier/api-client";
-import { estimatedPeso, formatPeso, formatWeight } from "@courier/domain";
+import { amountLabel, formatPeso, pesoLabel } from "@courier/domain";
 import { useCallback } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { addressLines } from "./address-lines";
@@ -41,7 +41,6 @@ export function OrderScreen({
 function Placed({ order }: { order: Order }) {
   const goods = order.lines.reduce((sum, line) => sum + line.provisionalTotalCentavos, 0);
   const estimated = order.lines.some((line) => line.price.type === "per_weight");
-  const peso = estimated ? estimatedPeso : formatPeso;
   const where = addressLines(order.address);
 
   return (
@@ -50,15 +49,10 @@ function Placed({ order }: { order: Order }) {
       {order.lines.map((line) => (
         <View key={line.productId} style={styles.row}>
           <Text style={styles.name}>
-            {line.name}{" "}
-            {line.price.type === "per_weight"
-              ? `~${formatWeight(line.amount)}`
-              : `${line.amount} ×`}
+            {line.name} {amountLabel(line)}
           </Text>
           <Text>
-            {line.price.type === "per_weight"
-              ? estimatedPeso(line.provisionalTotalCentavos)
-              : formatPeso(line.provisionalTotalCentavos)}
+            {pesoLabel(line.provisionalTotalCentavos, line.price.type === "per_weight")}
           </Text>
         </View>
       ))}
@@ -68,7 +62,9 @@ function Placed({ order }: { order: Order }) {
       </View>
       <View style={styles.row}>
         <Text style={styles.total}>Total</Text>
-        <Text style={styles.total}>{peso(goods + order.deliveryFeeCentavos)}</Text>
+        <Text style={styles.total}>
+          {pesoLabel(goods + order.deliveryFeeCentavos, estimated)}
+        </Text>
       </View>
       <Text style={styles.section}>Deliver to {where.label}</Text>
       <Text style={styles.note}>{where.writtenAddress}</Text>
