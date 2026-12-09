@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 
 select set_config('t.lia', tests.create_user('customer')::text, true);
 select set_config('t.ben', tests.create_user('customer')::text, true);
@@ -240,6 +240,18 @@ select is(
    where p.routine_schema = 'public' and p.routine_name = 'submit_order'),
   array['postgres', 'service_role'],
   'only the submit-order Edge Function, holding the service role, places Orders'
+);
+
+insert into app.line_items (order_id, line_number, product_id, name, price_type,
+                            price_per_kg_centavos, tolerance_grams, estimated_weight_grams,
+                            packed_weight_grams)
+values (current_setting('t.first')::uuid, 3, '00000000-0000-0000-0000-00000000000b', 'Ribeye',
+        'per_weight', 1234, 50, 250, 250);
+select results_eq(
+  $$ select provisional_total_centavos, final_total_centavos from app.priced_lines(current_setting('t.first')::uuid)
+      where line_number = 3 $$,
+  $$ values (309, 309) $$,
+  'a half centavo rounds up, as lineTotalCentavos rounds it on the client'
 );
 
 select * from finish();
