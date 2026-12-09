@@ -1,4 +1,4 @@
-import type { Price } from "./catalog.js";
+import type { Price, PriceType } from "./catalog.js";
 
 export function lineTotalCentavos(pricePerKgCentavos: number, grams: number): number {
   return Math.round((pricePerKgCentavos * grams) / 1000);
@@ -35,9 +35,23 @@ export function estimatedPeso(centavos: number): string {
   return `~${formatPeso(centavos)}`;
 }
 
+export function pesoLabel(centavos: number, estimated: boolean): string {
+  return estimated ? estimatedPeso(centavos) : formatPeso(centavos);
+}
+
 export function formatWeight(grams: number): string {
   if (grams < 1000) return `${grams} g`;
   return `${String(grams / 1000)} kg`;
+}
+
+export function amountLabel({
+  price,
+  amount,
+}: {
+  readonly price: { readonly type: PriceType };
+  readonly amount: number;
+}): string {
+  return price.type === "per_weight" ? `~${formatWeight(amount)}` : `${amount} ×`;
 }
 
 export function shelfPrice(price: Price): string {

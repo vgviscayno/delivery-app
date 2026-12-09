@@ -66,9 +66,13 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const [session, setSession] = useState<SessionState>({ status: "checking" });
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Shop");
-  const { cart, change: changeCart } = useCart(
-    session.status === "customer" ? session.account.id : null,
-  );
+  const {
+    cart,
+    change: changeCart,
+    startNewCart,
+    unconfirmed,
+    hold,
+  } = useCart(session.status === "customer" ? session.account.id : null);
 
   useEffect(() => refreshWhileActive(client, AppState), [client]);
 
@@ -151,7 +155,15 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   return (
     <Tabs current={tab} onChange={setTab}>
       {tab === "Shop" ? (
-        <ShopTab client={client} cart={cart} onCartChange={changeCart} />
+        <ShopTab
+          client={client}
+          maps={maps}
+          saved={cart}
+          unconfirmed={unconfirmed}
+          onUnconfirmed={hold}
+          onCartChange={changeCart}
+          onPlaced={startNewCart}
+        />
       ) : tab === "Orders" ? (
         <Text style={styles.detail}>No orders yet.</Text>
       ) : (

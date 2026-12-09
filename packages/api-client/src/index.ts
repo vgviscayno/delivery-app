@@ -81,6 +81,15 @@ export {
   fetchDrivers,
   inviteDriver,
 } from "./drivers.js";
+export {
+  fetchOrder,
+  isOutcomeUnknown,
+  type Order,
+  type OrderSubmission,
+  type SubmitFailure,
+  type SubmitResult,
+  submitOrder,
+} from "./orders.js";
 export { INVALID_ACCOUNT_PHONE } from "./phone-rules.js";
 export {
   type ProductPhotoFiles,

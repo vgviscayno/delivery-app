@@ -1,4 +1,5 @@
 import { createChunkedStorage } from "@courier/api-client";
+import { randomUUID } from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { createCartStore } from "./cart-store";
 
@@ -10,4 +11,4 @@ const secureStorage = createChunkedStorage({
 
 export const sessionStorage = secureStorage;
 
-export const cartStore = createCartStore(secureStorage);
+export const cartStore = createCartStore(secureStorage, randomUUID);

@@ -27,10 +27,12 @@ export {
   parsePhilippinePhone,
 } from "./phone.js";
 export {
+  amountLabel,
   estimatedPeso,
   formatPeso,
   formatWeight,
   lineTotalCentavos,
+  pesoLabel,
   shelfPrice,
   stepWeight,
   weightChips,

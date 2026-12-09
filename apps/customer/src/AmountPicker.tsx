@@ -5,15 +5,22 @@ import { StepButton, WeightChips } from "./WeightChips";
 export function AmountPicker({
   price,
   amount,
+  locked = false,
   onChange,
 }: {
   price: Price;
   amount: number;
+  locked?: boolean;
   onChange: (amount: number) => void;
 }) {
   if (price.type === "per_weight") {
     return (
-      <WeightChips stepGrams={price.weightStepGrams} grams={amount} onChange={onChange} />
+      <WeightChips
+        stepGrams={price.weightStepGrams}
+        grams={amount}
+        locked={locked}
+        onChange={onChange}
+      />
     );
   }
   return (
@@ -21,7 +28,7 @@ export function AmountPicker({
       <StepButton
         label="−"
         accessibilityLabel="One fewer"
-        disabled={amount <= 1}
+        disabled={locked || amount <= 1}
         onPress={() => onChange(Math.max(amount - 1, 1))}
       />
       <Text style={styles.value} accessibilityLiveRegion="polite">
@@ -30,6 +37,7 @@ export function AmountPicker({
       <StepButton
         label="+"
         accessibilityLabel="One more"
+        disabled={locked}
         onPress={() => onChange(amount + 1)}
       />
     </View>

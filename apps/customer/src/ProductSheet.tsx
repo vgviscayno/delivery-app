@@ -1,17 +1,19 @@
-import { formatWeight, type Product, shelfPrice } from "@courier/domain";
+import { amountLabel, formatWeight, type Product, shelfPrice } from "@courier/domain";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { AmountPicker } from "./AmountPicker";
-import { amountLabel, lineTotalLabel, startingAmount } from "./cart";
+import { lineTotalLabel, startingAmount } from "./cart";
 
 export function ProductSheet({
   product,
   inCart,
+  locked,
   onPut,
   onClose,
 }: {
   product: Product;
   inCart: number | undefined;
+  locked: boolean;
   onPut: (amount: number) => void;
   onClose: () => void;
 }) {
@@ -37,7 +39,12 @@ export function ProductSheet({
               Cut to order, sold in {formatWeight(price.weightStepGrams)} steps.
             </Text>
           )}
-          <AmountPicker price={price} amount={amount} onChange={setAmount} />
+          <AmountPicker
+            price={price}
+            amount={amount}
+            locked={locked}
+            onChange={setAmount}
+          />
           <Text style={styles.total} accessibilityLiveRegion="polite">
             {amountLabel({ price, amount })} ·{" "}
             <Text style={styles.totalFigure}>{lineTotalLabel({ price, amount })}</Text>
@@ -50,8 +57,10 @@ export function ProductSheet({
           )}
         </View>
         <Pressable
-          style={styles.put}
+          style={[styles.put, locked && styles.putLocked]}
           accessibilityRole="button"
+          accessibilityState={{ disabled: locked }}
+          disabled={locked}
           onPress={() => {
             onPut(amount);
             onClose();
@@ -100,6 +109,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#1f5fbf",
   },
+  putLocked: { opacity: 0.5 },
   putLabel: { fontSize: 15, fontWeight: "600", color: "#ffffff" },
   close: {
     alignItems: "center",

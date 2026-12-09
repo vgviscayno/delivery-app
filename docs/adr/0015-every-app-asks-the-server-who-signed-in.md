@@ -39,6 +39,8 @@ The cart is kept in SecureStore in **one slot, tagged with whose cart it is**, n
 
 Each cart line keeps a snapshot of the Product's name and price from when it was added, so the total shows without the network. This is the cart's own copy, separate from the Order snapshot in ADR 0003.
 
+The slot also carries the cart's **idempotency key** (#65), which the app sends with every submission so a double tap or a retried request places one Order. The key is rotated only once an Order is placed. A slot saved before keys existed keeps its lines and gets a fresh key, rather than being emptied. The key is deliberately not rotated by an edit. While the outcome of a submission is unknown, the app retries it unchanged and then freezes the cart behind Try again, so an edit can never hide behind an Order that was already placed: one Order the customer can see beats two they didn't mean.
+
 ## The console signs an idle dispatcher out itself
 
 The console signs a dispatcher out after `VITE_DISPATCHER_IDLE_MINUTES` (30 by default) without activity. Supabase Auth's inactivity timeout is a Pro-plan setting (ADR 0012), and it would apply to every account, while customers are meant to stay signed in for good.

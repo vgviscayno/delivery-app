@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountLabel,
   estimatedPeso,
   formatPeso,
   formatWeight,
   lineTotalCentavos,
+  pesoLabel,
   shelfPrice,
   stepWeight,
   weightChips,
@@ -77,6 +79,16 @@ describe("estimatedPeso", () => {
   });
 });
 
+describe("pesoLabel", () => {
+  it("marks an estimated amount with ~", () => {
+    expect(pesoLabel(57550, true)).toBe("~₱575.50");
+  });
+
+  it("shows an exact amount flat", () => {
+    expect(pesoLabel(57550, false)).toBe("₱575.50");
+  });
+});
+
 describe("formatWeight", () => {
   it("shows grams under a kilogram and kilograms from one up", () => {
     expect(formatWeight(250)).toBe("250 g");
@@ -100,5 +112,15 @@ describe("shelfPrice", () => {
         toleranceGrams: 50,
       }),
     ).toBe("₱1,150/kg");
+  });
+});
+
+describe("amountLabel", () => {
+  it("shows a weight as an estimate", () => {
+    expect(amountLabel({ price: { type: "per_weight" }, amount: 1500 })).toBe("~1.5 kg");
+  });
+
+  it("shows a count as a multiplier", () => {
+    expect(amountLabel({ price: { type: "per_unit" }, amount: 3 })).toBe("3 ×");
   });
 });

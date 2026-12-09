@@ -98,8 +98,11 @@ describe("the Delivery fee field", () => {
     });
   });
 
-  it("reads an empty field as not agreed yet", () => {
-    expect(withFee("")).toMatchObject({ ok: true, edits: { deliveryFeeCentavos: null } });
+  it("refuses an empty fee, since every Delivery is charged one", () => {
+    expect(withFee(" ")).toEqual({
+      ok: false,
+      errors: { deliveryFeePesos: "This setting cannot be empty." },
+    });
   });
 
   it.each(["50.555", "-5", "fifty", "1.2.3"])("refuses %j", (text) => {

@@ -67,6 +67,16 @@ export type Database = {
               "arrival_contact_name": string,"arrival_contact_phone": string,"created_at": string,"formatted_address": string,"id": string,"is_default": boolean,"label": string,"landmark": string,"latitude": number,"longitude": number,"unit": string
             }[]
                            },
+"customer_line_items":
+{ Args: { "order_id": string }; Returns: {
+              "estimated_weight_grams": number,"final_total_centavos": number,"id": string,"line_number": number,"money_delta_centavos": number,"name": string,"packed_weight_grams": number,"price_per_kg_centavos": number,"price_type": string,"product_id": string,"provisional_total_centavos": number,"quantity": number,"tolerance_grams": number,"unit_price_centavos": number,"weight_delta_grams": number
+            }[]
+                           },
+"customer_order":
+{ Args: { "order_id": string }; Returns: {
+              "address_label": string,"arrival_contact_name": string,"arrival_contact_phone": string,"courier_status": string,"created_at": string,"delivery_day": string,"delivery_fee_centavos": number,"formatted_address": string,"id": string,"landmark": string,"prep_status": string,"unit": string
+            }[]
+                           },
 "deactivate_driver":
 { Args: { "driver_id": string }; Returns: undefined
                            },
@@ -158,6 +168,9 @@ export type Database = {
 { Args: Record<PropertyKey, never>; Returns: {
               "dark_threshold_minutes": number,"delivery_fee_centavos": number,"delivery_radius_meters": number,"end_of_day": string,"qr_ph_image_path": string,"same_day_cutoff_buffer_minutes": number,"shop_phone": string,"time_confirmation_cutoff": string,"updated_at": string
             }[]
+                           },
+"submit_order":
+{ Args: { "address_id": string,"customer_id": string,"idempotency_key": string,"lines": Json }; Returns: Json
                            },
 "update_account_phone":
 { Args: { "phone": string }; Returns: {

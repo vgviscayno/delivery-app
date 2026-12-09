@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 export function WeightChips({
   stepGrams,
   grams,
+  locked = false,
   onChange,
 }: {
   stepGrams: number;
   grams: number;
+  locked?: boolean;
   onChange: (grams: number) => void;
 }) {
   const chips = weightChips(stepGrams);
@@ -24,20 +26,26 @@ export function WeightChips({
             key={chip}
             label={formatWeight(chip)}
             selected={!custom && chip === grams}
+            locked={locked}
             onPress={() => {
               setCustomChosen(false);
               onChange(chip);
             }}
           />
         ))}
-        <Chip label="Custom…" selected={custom} onPress={() => setCustomChosen(true)} />
+        <Chip
+          label="Custom…"
+          selected={custom}
+          locked={locked}
+          onPress={() => setCustomChosen(true)}
+        />
       </View>
       {custom && (
         <View style={styles.stepper}>
           <StepButton
             label="−"
             accessibilityLabel={`${formatWeight(stepGrams)} less`}
-            disabled={lower === grams}
+            disabled={locked || lower === grams}
             onPress={() => onChange(lower)}
           />
           <Text style={styles.value} accessibilityLiveRegion="polite">
@@ -46,6 +54,7 @@ export function WeightChips({
           <StepButton
             label="+"
             accessibilityLabel={`${formatWeight(stepGrams)} more`}
+            disabled={locked}
             onPress={() => onChange(stepWeight(grams, stepGrams, 1))}
           />
         </View>
@@ -57,17 +66,24 @@ export function WeightChips({
 function Chip({
   label,
   selected,
+  locked,
   onPress,
 }: {
   label: string;
   selected: boolean;
+  locked: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[
+        styles.chip,
+        selected && styles.chipSelected,
+        locked && styles.stepDisabled,
+      ]}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled: locked }}
+      disabled={locked}
       onPress={onPress}
     >
       <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
