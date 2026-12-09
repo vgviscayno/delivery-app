@@ -226,14 +226,11 @@ describe("fetchOrder", () => {
     await expect(fetchOrder(client, ORDER)).resolves.toEqual({
       id: ORDER,
       deliveryDay: "2026-12-08",
-      prepStatus: "received",
-      courierStatus: "unassigned",
       deliveryFeeCentavos: 5000,
       address: {
         label: "Home",
         formattedAddress: "12 Jupiter Street, Bel-Air, Makati City",
         unit: "Unit 4B",
-        landmark: null,
         arrivalContact: { kind: "customer" },
       },
       lines: [
@@ -247,7 +244,7 @@ describe("fetchOrder", () => {
         {
           productId: RIBEYE,
           name: "Ribeye",
-          price: { type: "per_weight", pricePerKgCentavos: 115033, toleranceGrams: 50 },
+          price: { type: "per_weight", pricePerKgCentavos: 115033 },
           amount: 333,
           provisionalTotalCentavos: 38306,
         },

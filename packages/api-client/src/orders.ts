@@ -11,26 +11,11 @@ type Functions = Database["public"]["Functions"];
 type OrderRow = Functions[typeof CUSTOMER_ORDER]["Returns"][number];
 type LineRow = Functions[typeof CUSTOMER_LINE_ITEMS]["Returns"][number];
 
-const PREP_STATUSES = ["received", "preparing", "ready"] as const;
-const COURIER_STATUSES = [
-  "unassigned",
-  "assigned",
-  "picked_up",
-  "delivered",
-  "disputed",
-  "closed",
-  "cancelled",
-] as const;
-
-type PrepStatus = (typeof PREP_STATUSES)[number];
-type CourierStatus = (typeof COURIER_STATUSES)[number];
-
 type LineItemPrice =
   | { readonly type: "per_unit"; readonly unitPriceCentavos: number }
   | {
       readonly type: "per_weight";
       readonly pricePerKgCentavos: number;
-      readonly toleranceGrams: number;
     };
 
 interface LineItem {
@@ -45,15 +30,12 @@ interface DeliveryAddress {
   readonly label: string;
   readonly formattedAddress: string | null;
   readonly unit: string | null;
-  readonly landmark: string | null;
   readonly arrivalContact: ArrivalContact;
 }
 
 export interface Order {
   readonly id: string;
   readonly deliveryDay: string;
-  readonly prepStatus: PrepStatus;
-  readonly courierStatus: CourierStatus;
   readonly deliveryFeeCentavos: number;
   readonly address: DeliveryAddress;
   readonly lines: readonly LineItem[];
@@ -134,17 +116,11 @@ function toOrder(row: OrderRow): Omit<Order, "lines"> {
   return {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
-    prepStatus: oneOf(PREP_STATUSES, field(row.prep_status, "the prep status")),
-    courierStatus: oneOf(
-      COURIER_STATUSES,
-      field(row.courier_status, "the Courier status"),
-    ),
     deliveryFeeCentavos: field(row.delivery_fee_centavos, "the Delivery fee"),
     address: {
       label: field(row.address_label, "the Delivery address label"),
       formattedAddress: row.formatted_address,
       unit: row.unit,
-      landmark: row.landmark,
       arrivalContact:
         row.arrival_contact_name === null && row.arrival_contact_phone === null
           ? { kind: "customer" }
@@ -172,7 +148,6 @@ function toLineItem(row: LineRow): LineItem {
       : {
           type: "per_weight",
           pricePerKgCentavos: field(row.price_per_kg_centavos, "the price per kg"),
-          toleranceGrams: field(row.tolerance_grams, "the tolerance"),
         },
     amount: perUnit
       ? field(row.quantity, "the quantity")
@@ -182,16 +157,6 @@ function toLineItem(row: LineRow): LineItem {
       "the provisional total",
     ),
   };
-}
-
-function oneOf<T extends string>(allowed: readonly T[], value: string): T {
-  const match = allowed.find((candidate) => candidate === value);
-  if (match === undefined) {
-    throw new ApiError(CUSTOMER_ORDER, {
-      message: `the server sent an unknown status ${value}`,
-    });
-  }
-  return match;
 }
 
 class SubmitRefused extends ApiError {}
