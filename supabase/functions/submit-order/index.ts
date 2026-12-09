@@ -51,10 +51,9 @@ async function activeCustomer(request: Request): Promise<string | Response> {
       error: "only an active customer may place Orders",
     });
   }
+  if (error) return reply(500, { error: error.message });
   const id = data?.[0]?.id;
-  return error || typeof id !== "string"
-    ? reply(401, { error: error?.message ?? "no customer is signed in" })
-    : id;
+  return typeof id === "string" ? id : reply(401, { error: "no customer is signed in" });
 }
 
 async function readSubmission(request: Request): Promise<Submission | { error: string }> {
