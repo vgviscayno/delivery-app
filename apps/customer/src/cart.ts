@@ -93,6 +93,12 @@ export function rateOf(price: Price): number {
   return price.type === "per_unit" ? price.unitPriceCentavos : price.pricePerKgCentavos;
 }
 
+export function priceAt(price: Price, rateCentavos: number): Price {
+  return price.type === "per_unit"
+    ? { ...price, unitPriceCentavos: rateCentavos }
+    : { ...price, pricePerKgCentavos: rateCentavos };
+}
+
 interface LiveRate {
   readonly type: PriceType;
   readonly rateCentavos: number;
@@ -158,9 +164,5 @@ export function refusalFlags(cart: Cart, failures: readonly SubmitFailure[]): Li
 }
 
 function withRate(line: CartLine, rateCentavos: number): CartLine {
-  const price: Price =
-    line.price.type === "per_unit"
-      ? { ...line.price, unitPriceCentavos: rateCentavos }
-      : { ...line.price, pricePerKgCentavos: rateCentavos };
-  return { ...line, price };
+  return { ...line, price: priceAt(line.price, rateCentavos) };
 }

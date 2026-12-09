@@ -35,6 +35,7 @@ import {
   type LineFlag,
   type LineFlags,
   lineTotalLabel,
+  priceAt,
   rateOf,
   refreshCart,
   refusalFlags,
@@ -451,11 +452,7 @@ function Line({
 
 function flagLabel(line: CartLine, flag: LineFlag): string {
   if (flag.kind === "unavailable") return "Sold out";
-  const now =
-    line.price.type === "per_unit"
-      ? { ...line.price, unitPriceCentavos: flag.rateCentavos }
-      : { ...line.price, pricePerKgCentavos: flag.rateCentavos };
-  return `Now ${shelfPrice(now)} (was ${shelfPrice(line.price)})`;
+  return `Now ${shelfPrice(priceAt(line.price, flag.rateCentavos))} (was ${shelfPrice(line.price)})`;
 }
 
 const styles = StyleSheet.create({
