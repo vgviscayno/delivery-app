@@ -1,14 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { describe, expect, it, vi } from "vitest";
+import { ORDER, rows } from "./checkout-fakes";
 import { OrderScreen } from "./OrderScreen";
 import {
-  ORDER,
   orderRow,
   ordersClient,
   packedRibeyeLine,
   ribeyeLine,
-  rows,
   tapaLine,
 } from "./order-fakes";
 

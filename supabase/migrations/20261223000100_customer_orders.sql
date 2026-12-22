@@ -314,3 +314,11 @@ insert into app.access_matrix (object_name, object_kind, actor, allowed, note) v
    'Drivers place no Orders. Raises PT403.'),
   ('customer_orders', 'function', 'dispatcher', false,
    'The console reads Orders through its own RPCs. Raises PT403.');
+
+update app.access_matrix
+   set note = 'A customer learns only the name of the driver on their own Order, through customer_order. Raises PT403.'
+ where object_name = 'dispatcher_drivers' and actor = 'customer';
+
+update app.access_matrix
+   set note = 'A customer reads their own Orders, with the driver''s name and nothing else about them. Another''s is not found.'
+ where object_name = 'customer_order' and actor = 'customer';

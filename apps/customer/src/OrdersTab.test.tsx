@@ -2,8 +2,9 @@ import type { CourierClient } from "@courier/api-client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { ORDER, rows } from "./checkout-fakes";
 import { OrdersTab } from "./OrdersTab";
-import { failed, listedRow, ORDER, ordersClient, rows } from "./order-fakes";
+import { failed, listedRow, ordersClient } from "./order-fakes";
 
 const PAST = "0e000000-0000-4000-8000-000000000002";
 const OLDER = "0e000000-0000-4000-8000-000000000003";
@@ -122,7 +123,7 @@ describe("the Orders tab", () => {
   });
 
   it("opens an Order from its row, and closing it shows the list", async () => {
-    const { client } = ordersClient({ orders: [rows(listedRow())] });
+    const { client } = ordersClient({ orders: [rows(listedRow()), failed] });
     await render(<Orders client={client} />);
 
     await fireEvent.press(await screen.findByRole("button", { name: /Order received/ }));
@@ -131,6 +132,31 @@ describe("the Orders tab", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByText("Deliver to Home")).toBeNull();
     expect(orderButtons()).toHaveLength(1);
+  });
+
+  it("catches the list up with what the detail showed, keeping older Orders loaded", async () => {
+    const { client } = ordersClient({
+      orders: [
+        rows(listedRow({ next_before: PAST }), delivered({ next_before: PAST })),
+        rows(delivered({ id: OLDER, delivery_day: "2026-11-30" })),
+        rows(
+          listedRow({ status_label: "Packed", next_before: PAST }),
+          delivered({ next_before: PAST }),
+        ),
+      ],
+    });
+    await render(<Orders client={client} />);
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Show older orders" }),
+    );
+    await waitFor(() => expect(orderButtons()).toHaveLength(3));
+
+    await fireEvent.press(screen.getByRole("button", { name: /Order received/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(orderButtons()[0]).toContain("Packed"));
+    expect(orderButtons()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Show older orders" })).toBeNull();
   });
 
   it("opens straight onto the Order just placed", async () => {

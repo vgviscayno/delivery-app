@@ -26,6 +26,15 @@ export function OrdersTab({
 }) {
   const [orders, setOrders] = useLoaded(client, readFirstPage);
 
+  const close = () => {
+    onOpenOrder(null);
+    if (orders.state !== "ready") return;
+    const shown = orders.value;
+    void readFirstPage(client)
+      .then((fresh) => setOrders(caughtUp(shown, fresh)))
+      .catch(console.warn);
+  };
+
   return (
     <View style={styles.tab}>
       {orders.state === "loading" ? (
@@ -40,13 +49,7 @@ export function OrdersTab({
           onOpen={onOpenOrder}
         />
       )}
-      {openOrder && (
-        <OrderScreen
-          client={client}
-          orderId={openOrder}
-          onClose={() => onOpenOrder(null)}
-        />
-      )}
+      {openOrder && <OrderScreen client={client} orderId={openOrder} onClose={close} />}
     </View>
   );
 }
@@ -167,6 +170,16 @@ function withOlder(shown: OrdersPage, older: OrdersPage): OrdersPage {
     active: shown.active.filter((order) => !moved.has(order.id)),
     past: [...shown.past, ...older.past],
     nextPage: older.nextPage,
+  };
+}
+
+function caughtUp(shown: OrdersPage, fresh: OrdersPage): OrdersPage {
+  const known = new Set([...fresh.active, ...fresh.past].map((order) => order.id));
+  const older = shown.past.filter((order) => !known.has(order.id));
+  return {
+    active: fresh.active,
+    past: [...fresh.past, ...older],
+    nextPage: older.length > 0 ? shown.nextPage : fresh.nextPage,
   };
 }
 

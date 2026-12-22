@@ -1,12 +1,9 @@
 import type { CourierClient } from "@courier/api-client";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { vi } from "vitest";
-
-export const ORDER = "0e000000-0000-4000-8000-000000000001";
+import { ORDER, rows, settingsReplies } from "./checkout-fakes";
 
 type Reply = { data: object[] | null; error: object | null };
-
-export const rows = (...data: object[]): Reply => ({ data, error: null });
 
 export const failed: Reply = { data: null, error: { message: "boom", code: "XX000" } };
 
@@ -90,18 +87,6 @@ export const packedRibeyeLine = {
   weight_delta_grams: -33,
 };
 
-const settingsRow = {
-  same_day_cutoff_buffer_minutes: 30,
-  delivery_radius_meters: 5000,
-  delivery_fee_centavos: 5000,
-  shop_phone: "+639170000000",
-  qr_ph_image_path: null,
-  end_of_day: "16:00:00",
-  dark_threshold_minutes: 10,
-  time_confirmation_cutoff: null,
-  updated_at: "2026-10-25T07:00:00+00:00",
-};
-
 export function ordersClient({
   orders = [],
   order = rows(orderRow()),
@@ -114,14 +99,13 @@ export function ordersClient({
   shopPhone?: string | null;
 } = {}) {
   const pages = [...orders];
-  const replies: Record<string, () => Reply | undefined> = {
-    customer_orders: () => pages.shift(),
-    customer_order: () => order,
-    customer_line_items: () => lines,
-    shop_settings: () => rows({ ...settingsRow, shop_phone: shopPhone }),
-    ordering_window: () => rows(),
-    shop_closures: () => rows(),
+  const replies: Record<string, Reply> = {
+    ...settingsReplies(shopPhone),
+    customer_order: order,
+    customer_line_items: lines,
   };
-  const rpc = vi.fn((name: string, _args?: object) => Promise.resolve(replies[name]?.()));
+  const rpc = vi.fn((name: string, _args?: object) =>
+    Promise.resolve(name === "customer_orders" ? pages.shift() : replies[name]),
+  );
   return { client: fromPartial<CourierClient>({ rpc }), rpc };
 }

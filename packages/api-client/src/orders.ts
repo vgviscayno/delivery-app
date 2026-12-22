@@ -81,6 +81,8 @@ export interface ListedOrder {
   readonly totalCentavos: number;
 }
 
+type OrderSection = "active" | "past";
+
 export interface OrdersPage {
   readonly active: readonly ListedOrder[];
   readonly past: readonly ListedOrder[];
@@ -165,7 +167,7 @@ export async function fetchOrders(
 
   const rows = data ?? [];
   const listed = rows.map((row) => ({ section: sectionOf(row), order: toListed(row) }));
-  const inSection = (section: "active" | "past") =>
+  const inSection = (section: OrderSection) =>
     listed.filter((entry) => entry.section === section).map(({ order }) => order);
   return {
     active: inSection("active"),
@@ -174,9 +176,13 @@ export async function fetchOrders(
   };
 }
 
+function fieldOf(operation: RpcName, subject: string) {
+  return <T>(value: T | null, what: string) =>
+    required(operation, value, `${what} of ${subject}`);
+}
+
 function toListed(row: ListedRow): ListedOrder {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_ORDERS, value, `${what} of Order ${row.id}`);
+  const field = fieldOf(CUSTOMER_ORDERS, `Order ${row.id}`);
   return {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
@@ -188,7 +194,7 @@ function toListed(row: ListedRow): ListedOrder {
   };
 }
 
-function sectionOf({ section }: ListedRow): "active" | "past" {
+function sectionOf({ section }: ListedRow): OrderSection {
   if (section === "active" || section === "past") return section;
   throw new ApiError(CUSTOMER_ORDERS, { message: `unknown section ${section}` });
 }
@@ -199,8 +205,7 @@ function priceStatusOf(operation: RpcName, status: string | null): Order["priceS
 }
 
 function toOrder(row: OrderRow, lines: readonly LineRow[]): Order {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_ORDER, value, `${what} of Order ${row.id}`);
+  const field = fieldOf(CUSTOMER_ORDER, `Order ${row.id}`);
   const record = toRecord(row);
   const priceStatus = priceStatusOf(CUSTOMER_ORDER, row.price_status);
   return priceStatus === "provisional"
@@ -218,8 +223,7 @@ function toOrder(row: OrderRow, lines: readonly LineRow[]): Order {
 }
 
 function toRecord(row: OrderRow): OrderRecord {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_ORDER, value, `${what} of Order ${row.id}`);
+  const field = fieldOf(CUSTOMER_ORDER, `Order ${row.id}`);
   return {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
@@ -244,8 +248,7 @@ function toRecord(row: OrderRow): OrderRecord {
 }
 
 function toLineItem(row: LineRow): LineItem {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_LINE_ITEMS, value, `${what} of line ${row.id}`);
+  const field = fieldOf(CUSTOMER_LINE_ITEMS, `line ${row.id}`);
   const perUnit = field(row.price_type, "the price type") === "per_unit";
   return {
     productId: field(row.product_id, "the Product"),
@@ -270,8 +273,7 @@ function toLineItem(row: LineRow): LineItem {
 }
 
 function toFinalLineItem(row: LineRow): FinalLineItem {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_LINE_ITEMS, value, `${what} of line ${row.id}`);
+  const field = fieldOf(CUSTOMER_LINE_ITEMS, `line ${row.id}`);
   const line = toLineItem(row);
   return {
     ...line,
