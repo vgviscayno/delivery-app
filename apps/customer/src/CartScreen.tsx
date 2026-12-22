@@ -131,7 +131,7 @@ export function CartScreen({
           </Pressable>
         </View>
         {refused.some((failure) => failure.kind === "today_closed") && (
-          <Text style={styles.banner} accessibilityRole="alert">
+          <Text style={styles.banner} accessible accessibilityRole="alert">
             We're no longer delivering today.
           </Text>
         )}

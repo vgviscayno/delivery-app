@@ -118,7 +118,7 @@ export function PhoneField({
 
 function FieldError({ error }: { error: string | undefined }) {
   return error ? (
-    <Text style={formStyles.error} accessibilityRole="alert">
+    <Text style={formStyles.error} accessible accessibilityRole="alert">
       {error}
     </Text>
   ) : null;

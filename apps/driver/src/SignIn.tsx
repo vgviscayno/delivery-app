@@ -36,7 +36,7 @@ export function SignIn({
     <View style={styles.screen}>
       <Text style={styles.heading}>Sign in to go On duty</Text>
       {notice ? (
-        <Text style={styles.notice} accessibilityRole="alert">
+        <Text style={styles.notice} accessible accessibilityRole="alert">
           {notice}
         </Text>
       ) : null}

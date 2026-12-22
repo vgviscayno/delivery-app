@@ -68,7 +68,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - run: pnpm comments:test
+      - run: pnpm scripts:test
       - run: pnpm comments --against "$BASE"
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

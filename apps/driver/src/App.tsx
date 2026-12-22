@@ -188,7 +188,7 @@ function Session({
     <>
       <OnDuty driver={session.driver} busy={busy} onSignOut={() => void signOut()} />
       {signOutError ? (
-        <Text style={styles.error} accessibilityRole="alert">
+        <Text style={styles.error} accessible accessibilityRole="alert">
           {signOutError}
         </Text>
       ) : null}
