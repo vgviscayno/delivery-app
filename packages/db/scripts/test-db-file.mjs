@@ -1,11 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
-import { databaseUrl, packageRoot, repoRoot, withClient } from "./db.mjs";
+import { databaseUrl, repoRoot, withClient } from "./db.mjs";
+import { clearLocalData, installTestTools, refuseToCommit } from "./test-setup.mjs";
 
-const NOT_IN_A_TRANSACTION = new Set(["25001", "55P04"]);
-const ENDS_THE_TRANSACTION = /^\s*(commit|rollback)\b[^;]*;/im;
-const COMMITS = /^\s*(commit|end)(\s+(work|transaction))?\s*;\s*$/im;
+const NOT_IN_A_TRANSACTION = new Set(["25001", "25006", "55P04", "NOCMT"]);
 
 class Refusal extends Error {}
 
@@ -77,13 +76,16 @@ function pendingMigrations(onDisk, applied) {
 }
 
 async function applyMigration(client, { file, source }) {
-  if (ENDS_THE_TRANSACTION.test(source)) throw needsFullRun(file);
   try {
     await client.query(source);
   } catch (error) {
     if (NOT_IN_A_TRANSACTION.has(error.code)) throw needsFullRun(file);
     throw new Refusal(`${file} failed: ${error.message}`);
   }
+  const { rows } = await client.query(
+    "select to_regclass('pg_temp.never_commit') is not null as open",
+  );
+  if (!rows[0].open) throw needsFullRun(file);
 }
 
 function tapFrom(client, sql) {
@@ -105,7 +107,7 @@ function tapFrom(client, sql) {
 function report({ lines, error }) {
   const results = lines.filter((line) => /^(ok|not ok) /.test(line));
   const failures = results.filter(
-    (line) => /^not ok /.test(line) && !/# TODO/.test(line),
+    (line) => /^not ok /.test(line) && !/^.*# TODO/.test(line),
   );
   const plan = lines.find((line) => line.startsWith("1.."));
   const planned = plan ? Number(plan.match(/^1\.\.(\d+)/)[1]) : null;
@@ -126,22 +128,22 @@ function report({ lines, error }) {
 async function runFile(testFile) {
   requireLocalDatabase();
   const test = await readFile(testFile, "utf8");
-  if (COMMITS.test(test)) throw needsFullRun(testFile);
-  const [clear, factories, onDisk] = await Promise.all([
-    readFile(path.join(packageRoot, "sql", "clear-local-data.sql"), "utf8"),
-    readFile(path.join(packageRoot, "sql", "test-factories.sql"), "utf8"),
-    migrationsOnDisk(path.resolve(path.dirname(testFile), "..", "migrations")),
-  ]);
+  const onDisk = await migrationsOnDisk(
+    path.resolve(path.dirname(testFile), "..", "migrations"),
+  );
 
   return withClient(async (client) => {
     const pending = pendingMigrations(onDisk, await appliedMigrations(client));
-    await client.query("begin");
+    await client.query("set default_transaction_read_only = on");
+    await client.query("begin read write");
     try {
-      await client.query(clear);
+      await refuseToCommit(client);
+      await clearLocalData(client);
       for (const migration of pending) await applyMigration(client, migration);
-      await client.query("create extension if not exists pgtap with schema extensions");
-      await client.query(factories);
-      return report(await tapFrom(client, test));
+      await installTestTools(client);
+      const tap = await tapFrom(client, test);
+      if (tap.error?.code === "NOCMT") throw needsFullRun(testFile);
+      return report(tap);
     } finally {
       await client.query("rollback");
     }

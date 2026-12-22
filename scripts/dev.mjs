@@ -53,7 +53,7 @@ const native = flags.includes("--native");
 
 let startedDb = false;
 let watcher = null;
-let appProcess = null;
+let foreground = null;
 let phase = "starting"; // then "running", "stopping", "stopping-db"
 
 function exited(child) {
@@ -73,7 +73,7 @@ function waitForExit(child, ms) {
 async function shutdown(code) {
   if (phase === "stopping" || phase === "stopping-db") return;
   phase = "stopping";
-  for (const child of [appProcess, watcher]) {
+  for (const child of [foreground, watcher]) {
     if (child && !exited(child)) {
       child.kill("SIGTERM");
       await waitForExit(child, 5000);
@@ -124,6 +124,7 @@ function run(file, args, env = {}) {
     stdio: "inherit",
     env: { ...process.env, ...env },
   });
+  foreground = child;
   return new Promise((resolve) => {
     child.on("exit", (code, signal) => resolve(signal ? 1 : (code ?? 1)));
   });
@@ -259,10 +260,11 @@ async function installDevBuild() {
   recordBuild(surfaces[app].dir, { fingerprint, installedAt });
 }
 
-function inspectBuild() {
+async function inspectBuild() {
   const { dir, androidPackage } = surfaces[app];
   const adb = androidTool("adb");
   const [device] = connectedDevices(adb);
+  if (!device) await abort("The device disconnected.");
   return currentBuild({ appDir: dir, adb, device, androidPackage });
 }
 
@@ -283,7 +285,11 @@ async function checkDevBuild() {
 
 if (surfaces[app].mobile) {
   await ensureEmulator();
-  await (native ? installDevBuild() : checkDevBuild());
+  try {
+    await (native ? installDevBuild() : checkDevBuild());
+  } catch (error) {
+    await abort(`The dev build couldn't be checked: ${error.message}`);
+  }
 }
 
 // ── App ─────────────────────────────────────────────────────────────────────
@@ -296,8 +302,8 @@ await next(`Starting ${app} (${command.join(" ")}) in ${relative(surfaces[app].d
 phase = "running";
 // Metro takes the terminal raw for its keys (r reloads, a opens Android), so the app gets
 // the TTY as it is; a Ctrl+C typed into Metro ends Metro, which ends this.
-appProcess = spawn("pnpm", ["--filter", pkg, "exec", ...command], {
+foreground = spawn("pnpm", ["--filter", pkg, "exec", ...command], {
   cwd: repoRoot,
   stdio: "inherit",
 });
-appProcess.on("exit", (code, signal) => shutdown(signal ? 130 : (code ?? 1)));
+foreground.on("exit", (code, signal) => shutdown(signal ? 130 : (code ?? 1)));

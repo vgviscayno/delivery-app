@@ -109,12 +109,53 @@ describe("one pgTAP file", () => {
     assert.deepEqual(await footprint(), found);
   });
 
-  test("is refused when it would commit", async () => {
+  for (const ending of [
+    "commit;",
+    "select 1; commit;",
+    "commit; -- keep",
+    "commit and chain;",
+    "end; -- keep",
+  ]) {
+    test(`is refused when it ends with \`${ending}\``, async () => {
+      const found = await footprint();
+      const { status, output } = run(PASSES, { ending });
+      assert.equal(status, 1);
+      assert.match(output, /fixture_test\.sql can't run inside a transaction/);
+      assert.deepEqual(await footprint(), found);
+    });
+  }
+
+  test("can't write after its own rollback", async () => {
     const found = await footprint();
-    const { status, output } = run(PASSES, { ending: "commit;" });
+    const { status, output } = run(PASSES, {
+      ending: "rollback;\ncreate table app.fixture (id integer);",
+    });
     assert.equal(status, 1);
-    assert.match(output, /fixture_test\.sql.*can't run inside a transaction/);
+    assert.match(output, /read-only transaction/);
     assert.deepEqual(await footprint(), found);
+  });
+
+  test("may use a plpgsql block whose end stands alone", () => {
+    const { status, output } = run(`do $$\nbegin\n  perform 1;\nend;\n$$;\n${PASSES}`);
+    assert.equal(status, 0, output);
+  });
+
+  test("fails when only the diagnostics of a failure mention a TODO", () => {
+    const { status, output } = run(
+      "select plan(1);\nselect is('# TODO call'::text, 'kept'::text, 'a note');",
+    );
+    assert.equal(status, 1);
+    assert.match(output, /not ok 1 - a note/);
+  });
+
+  test("starts from the agreed shop rules and no uploads, whatever was changed locally", () => {
+    const { status, output } = run(
+      `select plan(3);
+       select is(delivery_radius_meters, 5000, 'the radius') from app.shop_settings;
+       select is(count(*), 7::bigint, 'every weekday') from app.ordering_hours;
+       select is(count(*), 0::bigint, 'no uploads') from storage.objects;`,
+    );
+    assert.equal(status, 0, output);
   });
 
   test("is refused against a database that isn't local", () => {
@@ -150,6 +191,8 @@ describe("a migration", () => {
       "alter type app.prep_status add value 'x';\nselect 'x'::app.prep_status;",
     ],
     ["commits", "create table app.fixture (id integer);\ncommit;"],
+    ["commits its own block", "begin;\ncreate table app.fixture (id integer);\nend;"],
+    ["rolls back", "create table app.fixture (id integer);\nrollback;"],
   ]) {
     test(`that ${name} is sent to test:db`, async () => {
       const found = await footprint();

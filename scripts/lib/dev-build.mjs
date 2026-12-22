@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -47,8 +47,11 @@ export async function currentBuild({ appDir, adb, device, androidPackage }) {
 const recordPath = (appDir) => path.join(appDir, ".expo", "native-build.json");
 
 export function readBuildRecord(appDir) {
-  const file = recordPath(appDir);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  try {
+    return JSON.parse(readFileSync(recordPath(appDir), "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 export function recordBuild(appDir, build) {
