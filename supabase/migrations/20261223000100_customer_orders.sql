@@ -205,7 +205,6 @@ returns table (
   line_count integer,
   price_status text,
   total_centavos integer,
-  created_at timestamptz,
   next_before uuid
 )
 language plpgsql
@@ -260,7 +259,6 @@ begin
     select
       own.id, own.delivery_day, own.courier_status::text, own.section, own.status_label,
       p.line_count, p.price_status, p.goods_centavos + own.delivery_fee_centavos,
-      own.created_at,
       (
         select last.id from past last
         where last.place = page_size
@@ -285,7 +283,6 @@ returns table (
   line_count integer,
   price_status text,
   total_centavos integer,
-  created_at timestamptz,
   next_before uuid
 )
 language plpgsql
@@ -313,7 +310,7 @@ insert into app.access_matrix (object_name, object_kind, actor, allowed, note) v
   ('customer_orders', 'function', 'driver', false,
    'Drivers place no Orders. Raises PT403.'),
   ('customer_orders', 'function', 'dispatcher', false,
-   'The console reads Orders through its own RPCs. Raises PT403.');
+   'A dispatcher places no Orders, so there are none of theirs to read here. Raises PT403.');
 
 update app.access_matrix
    set note = 'A customer learns only the name of the driver on their own Order, through customer_order. Raises PT403.'
@@ -322,3 +319,7 @@ update app.access_matrix
 update app.access_matrix
    set note = 'A customer reads their own Orders, with the driver''s name and nothing else about them. Another''s is not found.'
  where object_name = 'customer_order' and actor = 'customer';
+
+update app.access_matrix
+   set note = 'A dispatcher places no Orders, so there are none of theirs to read here. Raises PT403.'
+ where object_name in ('customer_order', 'customer_line_items') and actor = 'dispatcher';

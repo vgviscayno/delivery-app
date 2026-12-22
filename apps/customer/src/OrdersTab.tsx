@@ -19,11 +19,11 @@ const readFirstPage = (client: CourierClient) => fetchOrders(client);
 
 export function OrdersTab({
   client,
-  openOrder,
+  openOrderId,
   onOpenOrder,
 }: {
   client: CourierClient;
-  openOrder: string | null;
+  openOrderId: string | null;
   onOpenOrder: (orderId: string | null) => void;
 }) {
   const [orders, setOrders] = useLoaded(client, readFirstPage);
@@ -58,7 +58,9 @@ export function OrdersTab({
           onOpen={onOpenOrder}
         />
       )}
-      {openOrder && <OrderScreen client={client} orderId={openOrder} onClose={close} />}
+      {openOrderId && (
+        <OrderScreen client={client} orderId={openOrderId} onClose={close} />
+      )}
     </View>
   );
 }
@@ -90,7 +92,7 @@ function OrderList({
       )}
       renderItem={({ item }) => <OrderRow order={item} onOpen={() => onOpen(item.id)} />}
       ListFooterComponent={
-        page.nextPage === null ? undefined : <OlderOrders onShowOlder={onShowOlder} />
+        page.nextBefore === null ? undefined : <OlderOrders onShowOlder={onShowOlder} />
       }
     />
   );
@@ -138,7 +140,11 @@ function OlderOrders({ onShowOlder }: { onShowOlder: () => Promise<void> }) {
 
   return (
     <View style={styles.older}>
-      {error && <Text accessibilityRole="alert">{error}</Text>}
+      {error && (
+        <Text accessible accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: loading }}
@@ -155,13 +161,13 @@ function OlderOrders({ onShowOlder }: { onShowOlder: () => Promise<void> }) {
 }
 
 async function readOlder(client: CourierClient, shown: OrdersPage): Promise<OrdersPage> {
-  if (shown.nextPage === null) return shown;
-  const older = await fetchOrders(client, shown.nextPage);
+  if (shown.nextBefore === null) return shown;
+  const older = await fetchOrders(client, shown.nextBefore);
   const moved = new Set(older.past.map((order) => order.id));
   return {
     active: shown.active.filter((order) => !moved.has(order.id)),
     past: [...shown.past, ...older.past],
-    nextPage: older.nextPage,
+    nextBefore: older.nextBefore,
   };
 }
 
@@ -170,7 +176,7 @@ async function rereadShown(
   shown: OrdersPage,
 ): Promise<OrdersPage> {
   let fresh = await readFirstPage(client);
-  while (fresh.nextPage !== null && fresh.past.length < shown.past.length) {
+  while (fresh.nextBefore !== null && fresh.past.length < shown.past.length) {
     fresh = await readOlder(client, fresh);
   }
   return fresh;

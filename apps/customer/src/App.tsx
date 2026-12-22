@@ -67,7 +67,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const [session, setSession] = useState<SessionState>({ status: "checking" });
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Shop");
-  const [openOrder, setOpenOrder] = useState<string | null>(null);
+  const [openOrderId, setOpenOrderId] = useState<string | null>(null);
   const {
     cart,
     change: changeCart,
@@ -116,7 +116,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
     setBusy(true);
     try {
       setTab("Shop");
-      setOpenOrder(null);
+      setOpenOrderId(null);
       setSession(withRefusedNotice(await attempt(), REFUSED_NOTICE));
     } catch (error) {
       setSession({ status: "signed-out", notice: customerMessage(error) });
@@ -167,12 +167,16 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
           onCartChange={changeCart}
           onPlaced={(orderId) => {
             startNewCart();
-            setOpenOrder(orderId);
+            setOpenOrderId(orderId);
             setTab("Orders");
           }}
         />
       ) : tab === "Orders" ? (
-        <OrdersTab client={client} openOrder={openOrder} onOpenOrder={setOpenOrder} />
+        <OrdersTab
+          client={client}
+          openOrderId={openOrderId}
+          onOpenOrder={setOpenOrderId}
+        />
       ) : (
         <AccountTab
           client={client}

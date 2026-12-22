@@ -79,7 +79,7 @@ export type Database = {
                            },
 "customer_orders":
 { Args: { "before"?: string }; Returns: {
-              "courier_status": string,"created_at": string,"delivery_day": string,"id": string,"line_count": number,"next_before": string,"price_status": string,"section": string,"status_label": string,"total_centavos": number
+              "courier_status": string,"delivery_day": string,"id": string,"line_count": number,"next_before": string,"price_status": string,"section": string,"status_label": string,"total_centavos": number
             }[]
                            },
 "deactivate_driver":

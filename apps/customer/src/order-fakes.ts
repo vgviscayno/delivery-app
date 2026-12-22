@@ -16,7 +16,6 @@ export const listedRow = (overrides: object = {}) => ({
   line_count: 2,
   price_status: "provisional",
   total_centavos: 99306,
-  created_at: "2026-12-08T01:00:00+00:00",
   next_before: null,
   ...overrides,
 });

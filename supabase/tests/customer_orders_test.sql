@@ -203,7 +203,8 @@ select pg_temp.place('t.cory', 'cancelled',
   from generate_series(1, 15) n;
 
 select tests.authenticate_as(current_setting('t.cory')::uuid);
-create temp table first_page as select * from public.customer_orders();
+create temp table first_page as
+  select row_number() over () as place, * from public.customer_orders();
 select results_eq(
   $$ select section, count(*)::integer, bool_and(next_before is not null)
        from first_page group by section order by section $$,
@@ -217,15 +218,15 @@ select results_eq(
   $$ values ('past', 20, true) $$,
   'the next page holds only Past Orders, and a last page that is exactly full says it is the last'
 );
+reset role;
 select results_eq(
   $$ select count(distinct id)::integer,
-            (select array_agg(created_at) = array_agg(created_at order by created_at desc)
-               from first_page where section = 'past')
+            (select array_agg(o.created_at order by f.place) = array_agg(o.created_at order by o.created_at desc)
+               from first_page f join app.orders o on o.id = f.id where f.section = 'past')
        from (select id from first_page union all select id from second_page) seen $$,
   $$ values (62, true) $$,
   'no Order is skipped or repeated between pages, though many were placed at the same instant'
 );
-reset role;
 
 select tests.authenticate_as(current_setting('t.eva')::uuid);
 select throws_ok(

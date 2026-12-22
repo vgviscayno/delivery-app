@@ -13,7 +13,7 @@ import {
   formatWeight,
   pesoLabel,
 } from "@courier/domain";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import {
   Linking,
   Modal,
@@ -117,14 +117,59 @@ function Detail({ client, order }: { client: CourierClient; order: Order }) {
       <Text style={styles.note}>{where.writtenAddress}</Text>
       {where.unit && <Text style={styles.note}>{where.unit}</Text>}
       <Text style={styles.note}>{where.arrivalContact}</Text>
-      <SomethingWrong client={client} />
+      <Disclosure label="Something wrong with this order?">
+        <ShopPhone client={client} />
+      </Disclosure>
     </ScrollView>
   );
 }
 
 function PriceDetails({ order }: { order: FinalOrder }) {
-  const [expanded, setExpanded] = useState(false);
   const estimated = order.lines.some((line) => line.price.type === "per_weight");
+
+  return (
+    <Disclosure label="Price details">
+      {order.lines.map((line) => (
+        <View key={line.productId} style={styles.row}>
+          <View style={styles.compared}>
+            <Text style={styles.name}>{line.name}</Text>
+            {line.price.type === "per_weight" && (
+              <>
+                <Text style={styles.note}>
+                  Ordered {amountLabel(line)}, packed{" "}
+                  {formatWeight(line.price.packedWeightGrams)}
+                </Text>
+                <Text style={styles.note}>
+                  {estimatedPeso(line.provisionalTotalCentavos)} →{" "}
+                  {formatPeso(line.finalTotalCentavos)}
+                </Text>
+              </>
+            )}
+          </View>
+          <Text>{changeLabel(line.moneyDeltaCentavos)}</Text>
+        </View>
+      ))}
+      <View style={styles.row}>
+        <Text style={styles.note}>Total when you ordered</Text>
+        <Text style={styles.note}>
+          {pesoLabel(order.provisionalTotalCentavos, estimated)}
+        </Text>
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.name}>Change in total</Text>
+        <Text>{changeLabel(order.moneyDeltaCentavos)}</Text>
+      </View>
+    </Disclosure>
+  );
+}
+
+function changeLabel(centavos: number): string {
+  if (centavos === 0) return "No change";
+  return `${centavos > 0 ? "+" : "−"}${formatPeso(Math.abs(centavos))}`;
+}
+
+function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <View style={styles.disclosure}>
@@ -134,65 +179,9 @@ function PriceDetails({ order }: { order: FinalOrder }) {
         onPress={() => setExpanded(!expanded)}
         hitSlop={8}
       >
-        <Text style={styles.link}>Price details</Text>
+        <Text style={styles.link}>{label}</Text>
       </Pressable>
-      {expanded && (
-        <>
-          {order.lines.map((line) => (
-            <View key={line.productId} style={styles.row}>
-              <View style={styles.compared}>
-                <Text style={styles.name}>{line.name}</Text>
-                {line.price.type === "per_weight" && (
-                  <>
-                    <Text style={styles.note}>
-                      Ordered {amountLabel(line)}, packed{" "}
-                      {formatWeight(line.price.packedWeightGrams)}
-                    </Text>
-                    <Text style={styles.note}>
-                      {estimatedPeso(line.provisionalTotalCentavos)} →{" "}
-                      {formatPeso(line.finalTotalCentavos)}
-                    </Text>
-                  </>
-                )}
-              </View>
-              <Text>{changeLabel(line.moneyDeltaCentavos)}</Text>
-            </View>
-          ))}
-          <View style={styles.row}>
-            <Text style={styles.note}>Total when you ordered</Text>
-            <Text style={styles.note}>
-              {pesoLabel(order.provisionalTotalCentavos, estimated)}
-            </Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.name}>Change in total</Text>
-            <Text>{changeLabel(order.moneyDeltaCentavos)}</Text>
-          </View>
-        </>
-      )}
-    </View>
-  );
-}
-
-function changeLabel(centavos: number): string {
-  if (centavos === 0) return "No change";
-  return `${centavos > 0 ? "+" : "−"}${formatPeso(Math.abs(centavos))}`;
-}
-
-function SomethingWrong({ client }: { client: CourierClient }) {
-  const [asked, setAsked] = useState(false);
-
-  return (
-    <View style={styles.disclosure}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: asked }}
-        onPress={() => setAsked(!asked)}
-        hitSlop={8}
-      >
-        <Text style={styles.link}>Something wrong with this order?</Text>
-      </Pressable>
-      {asked && <ShopPhone client={client} />}
+      {expanded && children}
     </View>
   );
 }

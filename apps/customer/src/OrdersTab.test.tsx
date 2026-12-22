@@ -1,6 +1,7 @@
 import type { CourierClient } from "@courier/api-client";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useState } from "react";
+import { StyleSheet } from "react-native";
 import { describe, expect, it } from "vitest";
 import { ORDER, rows } from "./checkout-fakes";
 import { OrdersTab } from "./OrdersTab";
@@ -17,7 +18,7 @@ function Orders({
   start?: string | null;
 }) {
   const [open, setOpen] = useState(start);
-  return <OrdersTab client={client} openOrder={open} onOpenOrder={setOpen} />;
+  return <OrdersTab client={client} openOrderId={open} onOpenOrder={setOpen} />;
 }
 
 const delivered = (overrides: object = {}) =>
@@ -72,6 +73,29 @@ describe("the Orders tab", () => {
       "Tue 8 Dec 2026, Order received, 2 items, ~₱993.06",
       "Tue 1 Dec 2026, Delivered, 1 item, ₱610",
     ]);
+  });
+
+  it("fades a Cancelled Order, and no other", async () => {
+    const { client } = ordersClient({
+      orders: [
+        rows(
+          delivered(),
+          delivered({
+            id: OLDER,
+            courier_status: "cancelled",
+            status_label: "Cancelled",
+          }),
+        ),
+      ],
+    });
+    await render(<Orders client={client} />);
+
+    const opacityOf = (row: ReturnType<typeof screen.getByRole>) =>
+      StyleSheet.flatten(row.props.style).opacity;
+    expect(
+      opacityOf(await screen.findByRole("button", { name: /Cancelled/ })),
+    ).toBeLessThan(1);
+    expect(opacityOf(screen.getByRole("button", { name: /Delivered/ }))).toBeUndefined();
   });
 
   it("says so when there are no Orders yet", async () => {
@@ -136,7 +160,9 @@ describe("the Orders tab", () => {
     await fireEvent.press(
       await screen.findByRole("button", { name: "Show older orders" }),
     );
-    expect(await screen.findByText("Something went wrong. Try again.")).toBeTruthy();
+    expect(
+      await screen.findByRole("alert", { name: "Something went wrong. Try again." }),
+    ).toBeTruthy();
     expect(orderButtons()).toHaveLength(1);
 
     await fireEvent.press(screen.getByRole("button", { name: "Show older orders" }));

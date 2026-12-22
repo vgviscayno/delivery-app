@@ -367,7 +367,6 @@ const listedRow = {
   line_count: 2,
   price_status: "provisional",
   total_centavos: 99306,
-  created_at: "2026-12-08T01:00:00+00:00",
   next_before: null,
 };
 
@@ -410,7 +409,7 @@ describe("fetchOrders", () => {
           totalCentavos: 99306,
         },
       ],
-      nextPage: null,
+      nextBefore: null,
     });
     expect(rpc).toHaveBeenCalledWith("customer_orders", { before: null });
   });
@@ -418,10 +417,10 @@ describe("fetchOrders", () => {
   it("hands back the cursor of the next page, and asks for that page with it", async () => {
     const { client, rpc } = listing({ ...cancelledRow, next_before: cancelledRow.id });
 
-    const { nextPage } = await fetchOrders(client);
-    expect(nextPage).toBe(cancelledRow.id);
+    const { nextBefore } = await fetchOrders(client);
+    expect(nextBefore).toBe(cancelledRow.id);
 
-    await fetchOrders(client, nextPage);
+    await fetchOrders(client, nextBefore);
     expect(rpc).toHaveBeenLastCalledWith("customer_orders", { before: cancelledRow.id });
   });
 
@@ -429,7 +428,7 @@ describe("fetchOrders", () => {
     await expect(fetchOrders(listing().client)).resolves.toEqual({
       active: [],
       past: [],
-      nextPage: null,
+      nextBefore: null,
     });
   });
 

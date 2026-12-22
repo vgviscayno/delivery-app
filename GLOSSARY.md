@@ -9,7 +9,7 @@ A customer's commercial transaction: the items chosen and their price. Exists fr
 _Avoid_: Purchase, cart (cart is pre-submission; once submitted it's an Order)
 
 **Active Order**:
-An Order whose Delivery is still under way: `Unassigned`, `Assigned` or `Picked up`. A customer may have several at once. The server says which Orders are Active, and it is never stored.
+An Order whose delivery day has arrived and whose Delivery is still under way: `Unassigned`, `Assigned` or `Picked up`. A customer may have several at once. The server says which Orders are Active, and it is never stored.
 _Avoid_: Current order, open order, live order
 
 **Past Order**:

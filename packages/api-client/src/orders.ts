@@ -47,11 +47,14 @@ interface DeliveryAddress {
   readonly arrivalContact: ArrivalContact;
 }
 
-interface OrderRecord {
+interface OrderSummary {
   readonly id: string;
   readonly deliveryDay: string;
   readonly statusLabel: string;
   readonly totalCentavos: number;
+}
+
+interface OrderRecord extends OrderSummary {
   readonly deliveryFeeCentavos: number;
   readonly driverName: string | null;
   readonly address: DeliveryAddress;
@@ -71,14 +74,10 @@ export interface FinalOrder extends OrderRecord {
 
 export type Order = ProvisionalOrder | FinalOrder;
 
-export interface ListedOrder {
-  readonly id: string;
-  readonly deliveryDay: string;
-  readonly statusLabel: string;
+export interface ListedOrder extends OrderSummary {
   readonly cancelled: boolean;
   readonly lineCount: number;
   readonly priceStatus: Order["priceStatus"];
-  readonly totalCentavos: number;
 }
 
 type OrderSection = "active" | "past";
@@ -86,7 +85,7 @@ type OrderSection = "active" | "past";
 export interface OrdersPage {
   readonly active: readonly ListedOrder[];
   readonly past: readonly ListedOrder[];
-  readonly nextPage: string | null;
+  readonly nextBefore: string | null;
 }
 
 interface SubmittedLine {
@@ -172,7 +171,7 @@ export async function fetchOrders(
   return {
     active: inSection("active"),
     past: inSection("past"),
-    nextPage: rows[0]?.next_before ?? null,
+    nextBefore: rows[0]?.next_before ?? null,
   };
 }
 
@@ -181,16 +180,25 @@ function fieldOf(operation: RpcName, subject: string) {
     required(operation, value, `${what} of ${subject}`);
 }
 
-function toListed(row: ListedRow): ListedOrder {
-  const field = fieldOf(CUSTOMER_ORDERS, `Order ${row.id}`);
+function toSummary(
+  row: Pick<OrderRow, "id" | "delivery_day" | "status_label" | "total_centavos">,
+  field: ReturnType<typeof fieldOf>,
+): OrderSummary {
   return {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
     statusLabel: field(row.status_label, "the status label"),
+    totalCentavos: field(row.total_centavos, "the total"),
+  };
+}
+
+function toListed(row: ListedRow): ListedOrder {
+  const field = fieldOf(CUSTOMER_ORDERS, `Order ${row.id}`);
+  return {
+    ...toSummary(row, field),
     cancelled: field(row.courier_status, "the Courier status") === "cancelled",
     lineCount: field(row.line_count, "the line count"),
     priceStatus: priceStatusOf(CUSTOMER_ORDERS, row.price_status),
-    totalCentavos: field(row.total_centavos, "the total"),
   };
 }
 
@@ -225,10 +233,7 @@ function toOrder(row: OrderRow, lines: readonly LineRow[]): Order {
 function toRecord(row: OrderRow): OrderRecord {
   const field = fieldOf(CUSTOMER_ORDER, `Order ${row.id}`);
   return {
-    id: field(row.id, "the id"),
-    deliveryDay: field(row.delivery_day, "the delivery day"),
-    statusLabel: field(row.status_label, "the status label"),
-    totalCentavos: field(row.total_centavos, "the total"),
+    ...toSummary(row, field),
     deliveryFeeCentavos: field(row.delivery_fee_centavos, "the Delivery fee"),
     driverName: row.driver_name,
     address: {
