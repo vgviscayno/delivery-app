@@ -20,4 +20,4 @@ Single-context — one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs
 
 ### Skill patches
 
-A skills update that rewrites `implement`, `code-review` or `ask-matt` deletes local paragraphs. See `docs/agents/skill-patches.md`.
+A skills update that rewrites `implement`, `code-review`, `pr` or `ask-matt` deletes local paragraphs. See `docs/agents/skill-patches.md`.
