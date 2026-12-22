@@ -288,7 +288,7 @@ if (surfaces[app].mobile) {
   try {
     await (native ? installDevBuild() : checkDevBuild());
   } catch (error) {
-    await abort(`The dev build couldn't be checked: ${error.message}`);
+    await abort(`The dev build step failed: ${error.message}`);
   }
 }
 

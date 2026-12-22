@@ -2,15 +2,27 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
 import { databaseUrl, repoRoot, withClient } from "./db.mjs";
-import { clearLocalData, installTestTools, refuseToCommit } from "./test-setup.mjs";
+import {
+  COMMIT_REFUSED,
+  clearLocalData,
+  installTestTools,
+  isStillGuarded,
+  refuseToCommit,
+} from "./test-setup.mjs";
 
-const NOT_IN_A_TRANSACTION = new Set(["25001", "25006", "55P04", "NOCMT"]);
+const NEEDS_FULL_RUN = new Set(["25001", "25006", "55P04"]);
 
 class Refusal extends Error {}
 
 function needsFullRun(file) {
   return new Refusal(
     `${path.basename(file)} can't run inside a transaction, so it can't be rolled back. Use \`pnpm test:db\` for it.`,
+  );
+}
+
+function triedToCommit(file) {
+  return new Refusal(
+    `${path.basename(file)} can't run inside a transaction: it commits, or runs \`set constraints all immediate\`. Name the constraints instead of \`all\`, or use \`pnpm test:db\` for it.`,
   );
 }
 
@@ -79,13 +91,11 @@ async function applyMigration(client, { file, source }) {
   try {
     await client.query(source);
   } catch (error) {
-    if (NOT_IN_A_TRANSACTION.has(error.code)) throw needsFullRun(file);
+    if (error.code === COMMIT_REFUSED) throw triedToCommit(file);
+    if (NEEDS_FULL_RUN.has(error.code)) throw needsFullRun(file);
     throw new Refusal(`${file} failed: ${error.message}`);
   }
-  const { rows } = await client.query(
-    "select to_regclass('pg_temp.never_commit') is not null as open",
-  );
-  if (!rows[0].open) throw needsFullRun(file);
+  if (!(await isStillGuarded(client))) throw needsFullRun(file);
 }
 
 function tapFrom(client, sql) {
@@ -138,11 +148,15 @@ async function runFile(testFile) {
     await client.query("begin read write");
     try {
       await refuseToCommit(client);
-      await clearLocalData(client);
+      await clearLocalData(client).catch((error) => {
+        throw new Refusal(
+          `sql/clear-local-data.sql doesn't fit the local schema: ${error.message}`,
+        );
+      });
       for (const migration of pending) await applyMigration(client, migration);
       await installTestTools(client);
       const tap = await tapFrom(client, test);
-      if (tap.error?.code === "NOCMT") throw needsFullRun(testFile);
+      if (tap.error?.code === COMMIT_REFUSED) throw triedToCommit(testFile);
       return report(tap);
     } finally {
       await client.query("rollback");

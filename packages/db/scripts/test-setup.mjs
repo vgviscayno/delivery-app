@@ -17,6 +17,15 @@ export async function refuseToCommit(client) {
   await client.query(await readSql("never-commit.sql"));
 }
 
+export const COMMIT_REFUSED = "NOCMT";
+
+export async function isStillGuarded(client) {
+  const { rows } = await client.query(
+    "select to_regclass('pg_temp.never_commit') is not null as guarded",
+  );
+  return rows[0].guarded;
+}
+
 async function appContents(client) {
   const { rows: tables } = await client.query(
     "select format('%I.%I', schemaname, tablename) as name from pg_catalog.pg_tables where schemaname = 'app' order by 1",
@@ -31,13 +40,20 @@ async function appContents(client) {
   return contents;
 }
 
-export async function tablesClearingChanges(client) {
+export async function clearingProblem(client) {
   await client.query("begin");
   try {
     const before = await appContents(client);
     await clearLocalData(client);
     const after = await appContents(client);
-    return [...before.keys()].filter((name) => before.get(name) !== after.get(name));
+    const changed = [...before.keys()].filter(
+      (name) => before.get(name) !== after.get(name),
+    );
+    return changed.length > 0
+      ? `it leaves ${changed.join(", ")} different from what the migrations put there`
+      : null;
+  } catch (error) {
+    return `it fails on this schema: ${error.message}`;
   } finally {
     await client.query("rollback");
   }

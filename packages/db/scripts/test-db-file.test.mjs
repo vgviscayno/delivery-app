@@ -135,6 +135,12 @@ describe("one pgTAP file", () => {
     assert.deepEqual(await footprint(), found);
   });
 
+  test("is told to name the constraints it makes immediate", () => {
+    const { status, output } = run(`set constraints all immediate;\n${PASSES}`);
+    assert.equal(status, 1);
+    assert.match(output, /set constraints all immediate.*name the constraints/i);
+  });
+
   test("may use a plpgsql block whose end stands alone", () => {
     const { status, output } = run(`do $$\nbegin\n  perform 1;\nend;\n$$;\n${PASSES}`);
     assert.equal(status, 0, output);

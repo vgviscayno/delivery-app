@@ -18,11 +18,11 @@
 
 import path from "node:path";
 import { repoRoot, seed, supabase, withClient } from "./db.mjs";
-import { installTestTools, tablesClearingChanges } from "./test-setup.mjs";
+import { clearingProblem, installTestTools } from "./test-setup.mjs";
 
 supabase(["db", "reset", "--no-seed"]);
 
-const miscleared = await withClient(tablesClearingChanges);
+const problem = await withClient(clearingProblem);
 await withClient(installTestTools);
 
 const only = process.argv.slice(2).map((file) => path.resolve(repoRoot, file));
@@ -37,9 +37,9 @@ try {
   process.exit(tests.status || 1);
 }
 
-if (miscleared.length > 0) {
+if (problem) {
   console.error(
-    `sql/clear-local-data.sql leaves ${miscleared.join(", ")} different from what the migrations put there, so \`pnpm test:db:file\` would test against the wrong rows.`,
+    `sql/clear-local-data.sql needs updating for \`pnpm test:db:file\`: ${problem}.`,
   );
   process.exit(tests.status || 1);
 }
