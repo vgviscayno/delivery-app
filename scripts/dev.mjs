@@ -18,6 +18,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  currentBuild,
+  devBuildState,
+  readBuildRecord,
+  recordBuild,
+} from "./lib/dev-build.mjs";
+import {
   androidTool,
   fail,
   listAvds,
@@ -112,8 +118,12 @@ async function next(message) {
 }
 
 /** Runs a command without blocking, so a Ctrl+C is handled the moment it arrives. */
-function run(file, args) {
-  const child = spawn(file, args, { cwd: repoRoot, stdio: "inherit" });
+function run(file, args, env = {}) {
+  const child = spawn(file, args, {
+    cwd: repoRoot,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   return new Promise((resolve) => {
     child.on("exit", (code, signal) => resolve(signal ? 1 : (code ?? 1)));
   });
@@ -180,7 +190,8 @@ function connectedDevices(adb) {
   return result.stdout
     .split("\n")
     .slice(1)
-    .filter((line) => /\tdevice$/.test(line));
+    .filter((line) => /\tdevice$/.test(line))
+    .map((line) => line.split("\t")[0]);
 }
 
 async function ensureEmulator() {
@@ -213,23 +224,75 @@ async function ensureEmulator() {
   await abort("The emulator didn't finish booting within 3 minutes.");
 }
 
-if (surfaces[app].mobile) await ensureEmulator();
+const pkg = `@courier/${app}`;
+
+async function installDevBuild() {
+  await next(`Regenerating ${app}'s native project`);
+  const generated = await run(
+    "pnpm",
+    [
+      "--filter",
+      pkg,
+      "exec",
+      "expo",
+      "prebuild",
+      "--platform",
+      "android",
+      "--no-install",
+    ],
+    { EXPO_NO_GIT_STATUS: "1" },
+  );
+  if (generated !== 0) await abort("The native project couldn't be generated.");
+
+  const { fingerprint } = await inspectBuild();
+  await next(`Building and installing ${app}'s dev build`);
+  const installed = await run("pnpm", [
+    "--filter",
+    pkg,
+    "exec",
+    "expo",
+    "run:android",
+    "--no-bundler",
+  ]);
+  if (installed !== 0) await abort("The dev build didn't install.");
+  const { installedAt } = await inspectBuild();
+  recordBuild(surfaces[app].dir, { fingerprint, installedAt });
+}
+
+function inspectBuild() {
+  const { dir, androidPackage } = surfaces[app];
+  const adb = androidTool("adb");
+  const [device] = connectedDevices(adb);
+  return currentBuild({ appDir: dir, adb, device, androidPackage });
+}
+
+async function checkDevBuild() {
+  await next("Dev build");
+  const state = devBuildState(readBuildRecord(surfaces[app].dir), await inspectBuild());
+  if (state === "stale") {
+    await abort(
+      `The native side has changed since this dev build was made. Run \`pnpm ${app} --native\` to rebuild it.`,
+    );
+  }
+  console.log(
+    state === "current"
+      ? "  Up to date with the native side."
+      : `  No recorded build to compare with, so it may be out of date. \`pnpm ${app} --native\` rebuilds it.`,
+  );
+}
+
+if (surfaces[app].mobile) {
+  await ensureEmulator();
+  await (native ? installDevBuild() : checkDevBuild());
+}
 
 // ── App ─────────────────────────────────────────────────────────────────────
 
-const pkg = `@courier/${app}`;
-const command = !surfaces[app].mobile
-  ? ["vite"]
-  : native
-    ? ["expo", "run:android"]
-    : ["expo", "start", "--dev-client", "--android"];
+const command = surfaces[app].mobile
+  ? ["expo", "start", "--dev-client", "--android"]
+  : ["vite"];
 
 await next(`Starting ${app} (${command.join(" ")}) in ${relative(surfaces[app].dir)}`);
-if (surfaces[app].mobile && !native) {
-  console.log(
-    `  No dev build on the device yet, or native code changed? \`pnpm ${app} --native\``,
-  );
-}
 phase = "running";
 // Metro takes the terminal raw for its keys (r reloads, a opens Android), so the app gets
 // the TTY as it is; a Ctrl+C typed into Metro ends Metro, which ends this.

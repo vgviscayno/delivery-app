@@ -48,8 +48,11 @@ the app:
 3. Build the shared packages, then keep `tsc --watch` rebuilding them, so Vite and Metro
    reload on a change under `packages/`.
 4. For a mobile app, boot the first AVD if no device is connected, then start Metro and
-   open the dev build. `--native` rebuilds and reinstalls the dev build first: for the
-   first run, and whenever native code or `app.config.ts` changes.
+   open the dev build. `--native` regenerates `android/`, then rebuilds and reinstalls the
+   dev build first: for the first run, and whenever native code or `app.config.ts`
+   changes. It records what it built, and a later run without `--native` stops if the
+   native side has changed since. With no record for the installed app, it says so and
+   carries on.
 
 Ctrl+C stops the app and the watcher, and stops Supabase if this
 command started it. One that found Supabase already running leaves it running, so the
