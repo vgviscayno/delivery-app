@@ -4,6 +4,7 @@ import { ADDRESS_GONE } from "./addresses.js";
 import type { CourierClient } from "./client.js";
 import {
   fetchOrder,
+  fetchOrders,
   isOutcomeUnknown,
   type OrderSubmission,
   submitOrder,
@@ -167,7 +168,14 @@ const orderRow = {
   delivery_day: "2026-12-08",
   prep_status: "received",
   courier_status: "unassigned",
+  section: "active",
+  status_label: "Order received",
+  price_status: "provisional",
+  total_centavos: 99306,
+  provisional_total_centavos: 99306,
+  money_delta_centavos: null,
   delivery_fee_centavos: 5000,
+  driver_name: null,
   address_label: "Home",
   formatted_address: "12 Jupiter Street, Bel-Air, Makati City",
   unit: "Unit 4B",
@@ -214,6 +222,25 @@ const lineRows = [
   },
 ];
 
+const finalOrderRow = {
+  ...orderRow,
+  prep_status: "ready",
+  courier_status: "assigned",
+  status_label: "Packed, driver assigned",
+  price_status: "final",
+  total_centavos: 95510,
+  money_delta_centavos: -3796,
+  driver_name: "Dario Cruz",
+};
+
+const packedRibeye = {
+  ...lineRows[1],
+  packed_weight_grams: 300,
+  final_total_centavos: 34510,
+  money_delta_centavos: -3796,
+  weight_delta_grams: -33,
+};
+
 describe("fetchOrder", () => {
   it("reads one of the customer's Orders with its line items", async () => {
     const { client, rpc } = fakeClient({
@@ -226,7 +253,11 @@ describe("fetchOrder", () => {
     await expect(fetchOrder(client, ORDER)).resolves.toEqual({
       id: ORDER,
       deliveryDay: "2026-12-08",
+      statusLabel: "Order received",
+      priceStatus: "provisional",
+      totalCentavos: 99306,
       deliveryFeeCentavos: 5000,
+      driverName: null,
       address: {
         label: "Home",
         formattedAddress: "12 Jupiter Street, Bel-Air, Makati City",
@@ -254,6 +285,64 @@ describe("fetchOrder", () => {
     expect(rpc).toHaveBeenCalledWith("customer_line_items", { order_id: ORDER });
   });
 
+  it("reads what was packed, and what changed, once the price is final", async () => {
+    const { client } = fakeClient({
+      rpcs: {
+        customer_order: { data: [finalOrderRow], error: null },
+        customer_line_items: { data: [lineRows[0], packedRibeye], error: null },
+      },
+    });
+
+    await expect(fetchOrder(client, ORDER)).resolves.toMatchObject({
+      statusLabel: "Packed, driver assigned",
+      driverName: "Dario Cruz",
+      priceStatus: "final",
+      totalCentavos: 95510,
+      provisionalTotalCentavos: 99306,
+      moneyDeltaCentavos: -3796,
+      lines: [
+        {
+          price: { type: "per_unit", unitPriceCentavos: 28000 },
+          finalTotalCentavos: 56000,
+          moneyDeltaCentavos: 0,
+        },
+        {
+          price: {
+            type: "per_weight",
+            pricePerKgCentavos: 115033,
+            packedWeightGrams: 300,
+          },
+          amount: 333,
+          provisionalTotalCentavos: 38306,
+          finalTotalCentavos: 34510,
+          moneyDeltaCentavos: -3796,
+        },
+      ],
+    });
+  });
+
+  it("refuses a final price with a line that was never weighed", async () => {
+    const { client } = fakeClient({
+      rpcs: {
+        customer_order: { data: [finalOrderRow], error: null },
+        customer_line_items: { data: lineRows, error: null },
+      },
+    });
+
+    await expect(fetchOrder(client, ORDER)).rejects.toThrow(/customer_line_items failed/);
+  });
+
+  it("refuses a price status it does not know", async () => {
+    const { client } = fakeClient({
+      rpcs: {
+        customer_order: { data: [{ ...orderRow, price_status: "guess" }], error: null },
+        customer_line_items: { data: lineRows, error: null },
+      },
+    });
+
+    await expect(fetchOrder(client, ORDER)).rejects.toThrow(/customer_order failed/);
+  });
+
   it("refuses a line item the server sent without its rate", async () => {
     const { client } = fakeClient({
       rpcs: {
@@ -266,5 +355,93 @@ describe("fetchOrder", () => {
     });
 
     await expect(fetchOrder(client, ORDER)).rejects.toThrow(/customer_line_items failed/);
+  });
+});
+
+const listedRow = {
+  id: ORDER,
+  delivery_day: "2026-12-08",
+  courier_status: "unassigned",
+  section: "active",
+  status_label: "Order received",
+  line_count: 2,
+  price_status: "provisional",
+  total_centavos: 99306,
+  created_at: "2026-12-08T01:00:00+00:00",
+  next_before: null,
+};
+
+const cancelledRow = {
+  ...listedRow,
+  id: "0e000000-0000-4000-8000-000000000002",
+  courier_status: "cancelled",
+  section: "past",
+  status_label: "Cancelled",
+  price_status: "final",
+};
+
+const listing = (...data: object[]) =>
+  fakeClient({ rpcs: { customer_orders: { data, error: null } } });
+
+describe("fetchOrders", () => {
+  it("reads the customer's Orders in the sections the server put them in", async () => {
+    const { client, rpc } = listing(listedRow, cancelledRow);
+
+    await expect(fetchOrders(client)).resolves.toEqual({
+      active: [
+        {
+          id: ORDER,
+          deliveryDay: "2026-12-08",
+          statusLabel: "Order received",
+          cancelled: false,
+          lineCount: 2,
+          priceStatus: "provisional",
+          totalCentavos: 99306,
+        },
+      ],
+      past: [
+        {
+          id: cancelledRow.id,
+          deliveryDay: "2026-12-08",
+          statusLabel: "Cancelled",
+          cancelled: true,
+          lineCount: 2,
+          priceStatus: "final",
+          totalCentavos: 99306,
+        },
+      ],
+      nextPage: null,
+    });
+    expect(rpc).toHaveBeenCalledWith("customer_orders", { before: null });
+  });
+
+  it("hands back the cursor of the next page, and asks for that page with it", async () => {
+    const { client, rpc } = listing({ ...cancelledRow, next_before: cancelledRow.id });
+
+    const { nextPage } = await fetchOrders(client);
+    expect(nextPage).toBe(cancelledRow.id);
+
+    await fetchOrders(client, nextPage);
+    expect(rpc).toHaveBeenLastCalledWith("customer_orders", { before: cancelledRow.id });
+  });
+
+  it("reads a customer with no Orders as empty, with no next page", async () => {
+    await expect(fetchOrders(listing().client)).resolves.toEqual({
+      active: [],
+      past: [],
+      nextPage: null,
+    });
+  });
+
+  it("refuses an Order without its status label", async () => {
+    const { client } = listing({ ...listedRow, status_label: null });
+
+    await expect(fetchOrders(client)).rejects.toThrow(/customer_orders failed/);
+  });
+
+  it("refuses a section it does not know rather than hiding the Order", async () => {
+    const { client } = listing({ ...listedRow, section: "scheduled" });
+
+    await expect(fetchOrders(client)).rejects.toThrow(/customer_orders failed/);
   });
 });

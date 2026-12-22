@@ -1,7 +1,14 @@
 import type { AsyncStorage, CourierClient } from "@courier/api-client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { describe, expect, it, vi } from "vitest";
-import { fakeClient, KEY, maps, serverFailed, unreachable } from "./checkout-fakes";
+import {
+  fakeClient,
+  KEY,
+  maps,
+  ORDER,
+  serverFailed,
+  unreachable,
+} from "./checkout-fakes";
 import { ShopTab } from "./ShopTab";
 import { useCart } from "./use-cart";
 
@@ -22,7 +29,13 @@ vi.mock("./device-storage", async () => {
   return { cartStore: createCartStore(storage, () => KEY) };
 });
 
-function Shop({ client }: { client: CourierClient }) {
+function Shop({
+  client,
+  onPlaced = () => {},
+}: {
+  client: CourierClient;
+  onPlaced?: (orderId: string) => void;
+}) {
   const { cart, change, startNewCart, unconfirmed, hold } = useCart("lia");
   return (
     <ShopTab
@@ -32,7 +45,10 @@ function Shop({ client }: { client: CourierClient }) {
       unconfirmed={unconfirmed}
       onCartChange={change}
       onUnconfirmed={hold}
-      onPlaced={startNewCart}
+      onPlaced={(orderId) => {
+        startNewCart();
+        onPlaced(orderId);
+      }}
     />
   );
 }
@@ -72,5 +88,21 @@ describe("a cart whose Order could not be confirmed", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     await waitFor(() => expect(client.functions.invoke).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe("a placed Order", () => {
+  it("is handed up by id, and the cart closes behind it", async () => {
+    const onPlaced = vi.fn();
+    await render(<Shop client={fakeClient({})} onPlaced={onPlaced} />);
+
+    await fireEvent.press(await screen.findByRole("button", { name: /Tocino/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^(Add to|Update) cart$/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^View cart/ }));
+    await screen.findByLabelText(/^Delivery fee,/);
+    await fireEvent.press(await screen.findByRole("button", { name: "Place order" }));
+
+    await waitFor(() => expect(onPlaced).toHaveBeenCalledWith(ORDER));
+    expect(screen.queryByRole("button", { name: "Place order" })).toBeNull();
   });
 });

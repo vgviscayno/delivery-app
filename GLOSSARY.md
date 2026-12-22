@@ -8,6 +8,14 @@ Own-fleet meat/processed-meat delivery business: customers order items in a cust
 A customer's commercial transaction: the items chosen and their price. Exists from the moment a customer submits it, independent of whether a driver has been assigned yet. Its price is not fixed at submission — it is provisional then final (see below), because a per-weight item can only be priced once it is physically packed.
 _Avoid_: Purchase, cart (cart is pre-submission; once submitted it's an Order)
 
+**Active Order**:
+An Order whose Delivery is still under way: `Unassigned`, `Assigned` or `Picked up`. A customer may have several at once. The server says which Orders are Active, and it is never stored.
+_Avoid_: Current order, open order, live order
+
+**Past Order**:
+An Order whose Delivery has ended: `Delivered`, `Disputed`, `Closed` or `Cancelled`. The counterpart of an Active Order, named by the server in the same way.
+_Avoid_: Completed order (`Closed` reads as "Completed" to a customer), order history, terminal order
+
 **Line item**:
 One Product on an Order, with the quantity or estimated weight the customer chose. Carries its own copy of the Product's name, price type and rate as they stood at submission, so later catalog edits never rewrite it.
 _Avoid_: Order item, order line, product (Product is the catalog concept)
@@ -171,4 +179,4 @@ The tracks otherwise still run on their own schedules — a driver can be `Assig
 
 An Order placed for a future delivery day sits at `Received`/`Unassigned` until that day arrives. This is **not** a status: nothing is stored, and no transition happens. Both the dispatcher's queue and the customer's Orders list simply compare the delivery day to today, which is why the two can never disagree about whether an Order is live.
 
-**Customer-facing labels** are derived from both tracks, not a single stored field — e.g. `Picked up` always shows as "on its way to you" regardless of prep status, since being picked up implies it was ready. See `docs/adr/0001-multi-stop-dispatch.md` for how multiple Deliveries interact on one driver.
+**Customer-facing labels** are derived from both tracks, not a single stored field — e.g. `Picked up` always shows as "on its way to you" regardless of prep status, since being picked up implies it was ready. The server chooses the words, so every screen says the same thing about the same Order. See `docs/adr/0001-multi-stop-dispatch.md` for how multiple Deliveries interact on one driver.
