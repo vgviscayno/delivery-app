@@ -67,14 +67,14 @@ const addressRow = (id: string, label: string, isDefault: boolean) => ({
 export const HOME = "ad000000-0000-4000-8000-000000000001";
 const OFFICE = "ad000000-0000-4000-8000-000000000002";
 
-const rows = (...data: object[]) => ({ data, error: null });
+export const rows = (...data: object[]) => ({ data, error: null });
 
-const settings = {
+export const settingsReplies = (shopPhone: string | null = "+639170000000") => ({
   shop_settings: rows({
     same_day_cutoff_buffer_minutes: 30,
     delivery_radius_meters: 5000,
     delivery_fee_centavos: 5000,
-    shop_phone: "+639170000000",
+    shop_phone: shopPhone,
     qr_ph_image_path: null,
     end_of_day: "16:00:00",
     dark_threshold_minutes: 10,
@@ -83,7 +83,7 @@ const settings = {
   }),
   ordering_window: rows(),
   shop_closures: rows(),
-};
+});
 
 export function fakeClient({
   products = [productRow(tocino), productRow(ribeye)],
@@ -97,7 +97,7 @@ export function fakeClient({
   failures?: (() => object)[];
 }) {
   const results: Record<string, { data: unknown; error: unknown }> = {
-    ...settings,
+    ...settingsReplies(),
     customer_addresses: rows(...addresses),
   };
   const tables: Record<string, object[]> = {

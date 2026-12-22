@@ -82,10 +82,14 @@ export {
   inviteDriver,
 } from "./drivers.js";
 export {
+  type FinalOrder,
   fetchOrder,
+  fetchOrders,
   isOutcomeUnknown,
+  type ListedOrder,
   type Order,
   type OrderSubmission,
+  type OrdersPage,
   type SubmitFailure,
   type SubmitResult,
   submitOrder,

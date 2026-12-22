@@ -74,7 +74,12 @@ export type Database = {
                            },
 "customer_order":
 { Args: { "order_id": string }; Returns: {
-              "address_label": string,"arrival_contact_name": string,"arrival_contact_phone": string,"courier_status": string,"created_at": string,"delivery_day": string,"delivery_fee_centavos": number,"formatted_address": string,"id": string,"landmark": string,"prep_status": string,"unit": string
+              "address_label": string,"arrival_contact_name": string,"arrival_contact_phone": string,"courier_status": string,"created_at": string,"delivery_day": string,"delivery_fee_centavos": number,"driver_name": string,"formatted_address": string,"id": string,"landmark": string,"money_delta_centavos": number,"prep_status": string,"price_status": string,"provisional_total_centavos": number,"section": string,"status_label": string,"total_centavos": number,"unit": string
+            }[]
+                           },
+"customer_orders":
+{ Args: { "before"?: string }; Returns: {
+              "courier_status": string,"delivery_day": string,"id": string,"line_count": number,"next_before": string,"price_status": string,"section": string,"status_label": string,"total_centavos": number
             }[]
                            },
 "deactivate_driver":

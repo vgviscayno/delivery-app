@@ -21,7 +21,6 @@ import { amountInCart, type CartChange, putLine } from "./cart";
 import type { SavedCart } from "./cart-store";
 import { LogoMark } from "./LogoMark";
 import type { MapSetup } from "./mapbox";
-import { OrderScreen } from "./OrderScreen";
 import { ProductSheet } from "./ProductSheet";
 import { shopFront } from "./shop-front";
 import { useLoaded } from "./use-loaded";
@@ -43,11 +42,10 @@ export function ShopTab({
   unconfirmed: OrderSubmission | null;
   onCartChange: CartChange;
   onUnconfirmed: (submission: OrderSubmission | null) => void;
-  onPlaced: () => void;
+  onPlaced: (orderId: string) => void;
 }) {
   const [open, setOpen] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState<string | null>(null);
   const cart = saved?.lines ?? null;
 
   return (
@@ -73,18 +71,10 @@ export function ShopTab({
           onUnconfirmed={onUnconfirmed}
           onChange={onCartChange}
           onPlaced={(orderId) => {
-            onPlaced();
             setCartOpen(false);
-            setPlacedOrder(orderId);
+            onPlaced(orderId);
           }}
           onClose={() => setCartOpen(false)}
-        />
-      )}
-      {placedOrder && (
-        <OrderScreen
-          client={client}
-          orderId={placedOrder}
-          onClose={() => setPlacedOrder(null)}
         />
       )}
     </View>

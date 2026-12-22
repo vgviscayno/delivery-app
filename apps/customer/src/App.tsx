@@ -22,6 +22,7 @@ import { readAppBackend } from "./backend";
 import { customerMessage } from "./customer-message";
 import { sessionStorage } from "./device-storage";
 import { type MapSetup, mapSetup } from "./mapbox";
+import { OrdersTab } from "./OrdersTab";
 import { ShopTab } from "./ShopTab";
 import { SignIn } from "./SignIn";
 import { type Tab, Tabs } from "./Tabs";
@@ -66,6 +67,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
   const [session, setSession] = useState<SessionState>({ status: "checking" });
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Shop");
+  const [openOrderId, setOpenOrderId] = useState<string | null>(null);
   const {
     cart,
     change: changeCart,
@@ -114,6 +116,7 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
     setBusy(true);
     try {
       setTab("Shop");
+      setOpenOrderId(null);
       setSession(withRefusedNotice(await attempt(), REFUSED_NOTICE));
     } catch (error) {
       setSession({ status: "signed-out", notice: customerMessage(error) });
@@ -162,10 +165,18 @@ function Session({ client, maps }: { client: CourierClient; maps: MapSetup }) {
           unconfirmed={unconfirmed}
           onUnconfirmed={hold}
           onCartChange={changeCart}
-          onPlaced={startNewCart}
+          onPlaced={(orderId) => {
+            startNewCart();
+            setOpenOrderId(orderId);
+            setTab("Orders");
+          }}
         />
       ) : tab === "Orders" ? (
-        <Text style={styles.detail}>No orders yet.</Text>
+        <OrdersTab
+          client={client}
+          openOrderId={openOrderId}
+          onOpenOrder={setOpenOrderId}
+        />
       ) : (
         <AccountTab
           client={client}

@@ -1,14 +1,16 @@
 import type { Database, PriceType } from "@courier/domain";
 import { ADDRESS_GONE, type ArrivalContact } from "./addresses.js";
 import { ApiError, type CourierClient } from "./client.js";
-import { required } from "./required.js";
+import { type RpcName, required } from "./required.js";
 
 const SUBMIT_ORDER = "submit-order";
 const CUSTOMER_ORDER = "customer_order";
+const CUSTOMER_ORDERS = "customer_orders";
 const CUSTOMER_LINE_ITEMS = "customer_line_items";
 
 type Functions = Database["public"]["Functions"];
 type OrderRow = Functions[typeof CUSTOMER_ORDER]["Returns"][number];
+type ListedRow = Functions[typeof CUSTOMER_ORDERS]["Returns"][number];
 type LineRow = Functions[typeof CUSTOMER_LINE_ITEMS]["Returns"][number];
 
 type LineItemPrice =
@@ -26,6 +28,18 @@ interface LineItem {
   readonly provisionalTotalCentavos: number;
 }
 
+type PackedPrice =
+  | Extract<LineItemPrice, { type: "per_unit" }>
+  | (Extract<LineItemPrice, { type: "per_weight" }> & {
+      readonly packedWeightGrams: number;
+    });
+
+interface FinalLineItem extends LineItem {
+  readonly price: PackedPrice;
+  readonly finalTotalCentavos: number;
+  readonly moneyDeltaCentavos: number;
+}
+
 interface DeliveryAddress {
   readonly label: string;
   readonly formattedAddress: string | null;
@@ -33,12 +47,45 @@ interface DeliveryAddress {
   readonly arrivalContact: ArrivalContact;
 }
 
-export interface Order {
+interface OrderSummary {
   readonly id: string;
   readonly deliveryDay: string;
+  readonly statusLabel: string;
+  readonly totalCentavos: number;
+}
+
+interface OrderRecord extends OrderSummary {
   readonly deliveryFeeCentavos: number;
+  readonly driverName: string | null;
   readonly address: DeliveryAddress;
+}
+
+interface ProvisionalOrder extends OrderRecord {
+  readonly priceStatus: "provisional";
   readonly lines: readonly LineItem[];
+}
+
+export interface FinalOrder extends OrderRecord {
+  readonly priceStatus: "final";
+  readonly provisionalTotalCentavos: number;
+  readonly moneyDeltaCentavos: number;
+  readonly lines: readonly FinalLineItem[];
+}
+
+export type Order = ProvisionalOrder | FinalOrder;
+
+export interface ListedOrder extends OrderSummary {
+  readonly cancelled: boolean;
+  readonly lineCount: number;
+  readonly priceStatus: Order["priceStatus"];
+}
+
+type OrderSection = "active" | "past";
+
+export interface OrdersPage {
+  readonly active: readonly ListedOrder[];
+  readonly past: readonly ListedOrder[];
+  readonly nextBefore: string | null;
 }
 
 interface SubmittedLine {
@@ -107,16 +154,88 @@ export async function fetchOrder(client: CourierClient, orderId: string): Promis
   const row = order.data?.[0];
   if (!row)
     throw new ApiError(CUSTOMER_ORDER, { message: "the server returned no Order" });
-  return { ...toOrder(row), lines: (lines.data ?? []).map(toLineItem) };
+  return toOrder(row, lines.data ?? []);
 }
 
-function toOrder(row: OrderRow): Omit<Order, "lines"> {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_ORDER, value, `${what} of Order ${row.id}`);
+export async function fetchOrders(
+  client: CourierClient,
+  before: string | null = null,
+): Promise<OrdersPage> {
+  const { data, error } = await client.rpc(CUSTOMER_ORDERS, { before });
+  if (error) throw new ApiError(CUSTOMER_ORDERS, error);
+
+  const rows = data ?? [];
+  const listed = rows.map((row) => ({ section: sectionOf(row), order: toListed(row) }));
+  const inSection = (section: OrderSection) =>
+    listed.filter((entry) => entry.section === section).map(({ order }) => order);
+  return {
+    active: inSection("active"),
+    past: inSection("past"),
+    nextBefore: rows[0]?.next_before ?? null,
+  };
+}
+
+function fieldOf(operation: RpcName, subject: string) {
+  return <T>(value: T | null, what: string) =>
+    required(operation, value, `${what} of ${subject}`);
+}
+
+function toSummary(
+  row: Pick<OrderRow, "id" | "delivery_day" | "status_label" | "total_centavos">,
+  field: ReturnType<typeof fieldOf>,
+): OrderSummary {
   return {
     id: field(row.id, "the id"),
     deliveryDay: field(row.delivery_day, "the delivery day"),
+    statusLabel: field(row.status_label, "the status label"),
+    totalCentavos: field(row.total_centavos, "the total"),
+  };
+}
+
+function toListed(row: ListedRow): ListedOrder {
+  const field = fieldOf(CUSTOMER_ORDERS, `Order ${row.id}`);
+  return {
+    ...toSummary(row, field),
+    cancelled: field(row.courier_status, "the Courier status") === "cancelled",
+    lineCount: field(row.line_count, "the line count"),
+    priceStatus: priceStatusOf(CUSTOMER_ORDERS, row.price_status),
+  };
+}
+
+function sectionOf({ section }: ListedRow): OrderSection {
+  if (section === "active" || section === "past") return section;
+  throw new ApiError(CUSTOMER_ORDERS, { message: `unknown section ${section}` });
+}
+
+function priceStatusOf(operation: RpcName, status: string | null): Order["priceStatus"] {
+  if (status === "provisional" || status === "final") return status;
+  throw new ApiError(operation, { message: `unknown price status ${status}` });
+}
+
+function toOrder(row: OrderRow, lines: readonly LineRow[]): Order {
+  const field = fieldOf(CUSTOMER_ORDER, `Order ${row.id}`);
+  const record = toRecord(row);
+  const priceStatus = priceStatusOf(CUSTOMER_ORDER, row.price_status);
+  return priceStatus === "provisional"
+    ? { ...record, priceStatus, lines: lines.map(toLineItem) }
+    : {
+        ...record,
+        priceStatus,
+        provisionalTotalCentavos: field(
+          row.provisional_total_centavos,
+          "the provisional total",
+        ),
+        moneyDeltaCentavos: field(row.money_delta_centavos, "the money delta"),
+        lines: lines.map(toFinalLineItem),
+      };
+}
+
+function toRecord(row: OrderRow): OrderRecord {
+  const field = fieldOf(CUSTOMER_ORDER, `Order ${row.id}`);
+  return {
+    ...toSummary(row, field),
     deliveryFeeCentavos: field(row.delivery_fee_centavos, "the Delivery fee"),
+    driverName: row.driver_name,
     address: {
       label: field(row.address_label, "the Delivery address label"),
       formattedAddress: row.formatted_address,
@@ -134,8 +253,7 @@ function toOrder(row: OrderRow): Omit<Order, "lines"> {
 }
 
 function toLineItem(row: LineRow): LineItem {
-  const field = <T>(value: T | null, what: string) =>
-    required(CUSTOMER_LINE_ITEMS, value, `${what} of line ${row.id}`);
+  const field = fieldOf(CUSTOMER_LINE_ITEMS, `line ${row.id}`);
   const perUnit = field(row.price_type, "the price type") === "per_unit";
   return {
     productId: field(row.product_id, "the Product"),
@@ -156,6 +274,23 @@ function toLineItem(row: LineRow): LineItem {
       row.provisional_total_centavos,
       "the provisional total",
     ),
+  };
+}
+
+function toFinalLineItem(row: LineRow): FinalLineItem {
+  const field = fieldOf(CUSTOMER_LINE_ITEMS, `line ${row.id}`);
+  const line = toLineItem(row);
+  return {
+    ...line,
+    price:
+      line.price.type === "per_unit"
+        ? line.price
+        : {
+            ...line.price,
+            packedWeightGrams: field(row.packed_weight_grams, "the packed weight"),
+          },
+    finalTotalCentavos: field(row.final_total_centavos, "the final total"),
+    moneyDeltaCentavos: field(row.money_delta_centavos, "the money delta"),
   };
 }
 

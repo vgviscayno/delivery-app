@@ -19,7 +19,7 @@ Provisional-then-final was chosen because:
 - **The tolerance is captured, not referenced.** Each per-weight line copies the Product's `tolerance_grams` at submission, for the same reason it copies the rate (see `0003-catalog-snapshot-on-order.md`) — the tolerance is part of what the customer agreed to, and a later catalog edit must not move it.
 - **Money is exact.** All amounts are whole centavos (₱1 = 100 centavos). A per-weight line total is `price_per_kg × grams ÷ 1000`, rounded to the nearest centavo **once**, at the end. Rates are never converted to a per-gram figure, which would not divide cleanly and would lose money on every line.
 - **The delivery fee sits outside the machinery.** It is captured on the Order at submission and never moves, so it is stored beside the goods totals rather than inside them — keeping the delta a statement about the meat alone. It is a flat amount today; a distance-based fee later writes the same field and changes no shape.
-- **Order-level totals are derived, not stored.** They are sums over line items, which are themselves frozen at `Picked up`.
+- **Order-level totals are derived, not stored.** They are sums over line items, which are themselves frozen at `Picked up`. The server also says whether an Order's price is provisional or final (#66): it is provisional, at the total agreed at submission, until every line has its final total. A half-packed Order never shows a mix of agreed and packed prices.
 
 ## Amendment: line totals are derived too (#65)
 
