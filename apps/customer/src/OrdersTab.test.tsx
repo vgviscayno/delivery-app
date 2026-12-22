@@ -1,10 +1,10 @@
 import type { CourierClient } from "@courier/api-client";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { ORDER, rows } from "./checkout-fakes";
 import { OrdersTab } from "./OrdersTab";
-import { failed, listedRow, ordersClient } from "./order-fakes";
+import { failed, listedRow, ordersClient, type Reply } from "./order-fakes";
 
 const PAST = "0e000000-0000-4000-8000-000000000002";
 const OLDER = "0e000000-0000-4000-8000-000000000003";
@@ -32,6 +32,28 @@ const delivered = (overrides: object = {}) =>
     total_centavos: 61000,
     ...overrides,
   });
+
+const heldReply = () => {
+  let release: (reply: Reply) => void = () => {};
+  const reply = new Promise<Reply>((resolve) => {
+    release = resolve;
+  });
+  return { reply, release: (value: Reply) => act(async () => release(value)) };
+};
+
+const firstPage = (active: object = {}) =>
+  rows(listedRow({ next_before: PAST, ...active }), delivered({ next_before: PAST }));
+
+const olderPage = (overrides: object = {}) =>
+  rows(delivered({ id: OLDER, delivery_day: "2026-11-30", ...overrides }));
+
+const showOlder = async () =>
+  fireEvent.press(await screen.findByRole("button", { name: "Show older orders" }));
+
+const openAndClose = async (row: RegExp) => {
+  await fireEvent.press(await screen.findByRole("button", { name: row }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Close" }));
+};
 
 const orderButtons = () =>
   screen
@@ -134,29 +156,97 @@ describe("the Orders tab", () => {
     expect(orderButtons()).toHaveLength(1);
   });
 
-  it("catches the list up with what the detail showed, keeping older Orders loaded", async () => {
+  it("catches every loaded page up with what the detail showed", async () => {
     const { client } = ordersClient({
       orders: [
-        rows(listedRow({ next_before: PAST }), delivered({ next_before: PAST })),
-        rows(delivered({ id: OLDER, delivery_day: "2026-11-30" })),
+        firstPage(),
+        olderPage(),
+        firstPage({ status_label: "Packed" }),
+        olderPage({ status_label: "Completed" }),
+      ],
+    });
+    await render(<Orders client={client} />);
+    await showOlder();
+    await waitFor(() => expect(orderButtons()).toHaveLength(3));
+
+    await openAndClose(/Order received/);
+
+    await waitFor(() => expect(orderButtons()[0]).toContain("Packed"));
+    expect(orderButtons()).toHaveLength(3);
+    expect(orderButtons()[2]).toContain("Completed");
+    expect(screen.queryByRole("button", { name: "Show older orders" })).toBeNull();
+  });
+
+  it("keeps an Order that became Past below the first page", async () => {
+    const { client } = ordersClient({
+      orders: [
+        firstPage(),
+        olderPage(),
+        rows(delivered({ next_before: PAST })),
         rows(
-          listedRow({ status_label: "Packed", next_before: PAST }),
-          delivered({ next_before: PAST }),
+          delivered({ id: ORDER, delivery_day: "2026-12-08" }),
+          delivered({ id: OLDER, delivery_day: "2026-11-30" }),
         ),
       ],
     });
     await render(<Orders client={client} />);
-    await fireEvent.press(
-      await screen.findByRole("button", { name: "Show older orders" }),
-    );
+    await showOlder();
     await waitFor(() => expect(orderButtons()).toHaveLength(3));
 
-    await fireEvent.press(screen.getByRole("button", { name: /Order received/ }));
-    await fireEvent.press(await screen.findByRole("button", { name: "Close" }));
+    await openAndClose(/Order received/);
+
+    await waitFor(() =>
+      expect(orderButtons()).toEqual([
+        "Tue 1 Dec 2026, Delivered, 1 item, ₱610",
+        "Tue 8 Dec 2026, Delivered, 1 item, ₱610",
+        "Mon 30 Nov 2026, Delivered, 1 item, ₱610",
+      ]),
+    );
+  });
+
+  it("keeps the newer label when older Orders arrive after the list caught up", async () => {
+    const older = heldReply();
+    const { client } = ordersClient({
+      orders: [
+        firstPage(),
+        older.reply,
+        firstPage({ status_label: "Packed" }),
+        olderPage(),
+      ],
+    });
+    await render(<Orders client={client} />);
+    await showOlder();
+    await openAndClose(/Order received/);
+    await waitFor(() => expect(orderButtons()[0]).toContain("Packed"));
+
+    await older.release(olderPage());
+
+    await waitFor(() => expect(orderButtons()).toHaveLength(3));
+    expect(orderButtons()[0]).toContain("Packed");
+  });
+
+  it("keeps older Orders that arrive while the list is catching up", async () => {
+    const older = heldReply();
+    const catchUp = heldReply();
+    const { client } = ordersClient({
+      orders: [
+        firstPage(),
+        older.reply,
+        catchUp.reply,
+        firstPage({ status_label: "Packed" }),
+        olderPage(),
+      ],
+    });
+    await render(<Orders client={client} />);
+    await showOlder();
+    await openAndClose(/Order received/);
+    await older.release(olderPage());
+    await waitFor(() => expect(orderButtons()).toHaveLength(3));
+
+    await catchUp.release(firstPage({ status_label: "Packed" }));
 
     await waitFor(() => expect(orderButtons()[0]).toContain("Packed"));
     expect(orderButtons()).toHaveLength(3);
-    expect(screen.queryByRole("button", { name: "Show older orders" })).toBeNull();
   });
 
   it("opens straight onto the Order just placed", async () => {

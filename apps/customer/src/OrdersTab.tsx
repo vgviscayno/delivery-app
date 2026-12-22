@@ -6,12 +6,14 @@ import {
   type OrdersPage,
 } from "@courier/api-client";
 import { pesoLabel } from "@courier/domain";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { customerMessage } from "./customer-message";
 import { deliveryDayLabel } from "./delivery-day";
 import { OrderScreen } from "./OrderScreen";
 import { useLoaded } from "./use-loaded";
+
+type ReadFrom = (client: CourierClient, shown: OrdersPage) => Promise<OrdersPage>;
 
 const readFirstPage = (client: CourierClient) => fetchOrders(client);
 
@@ -26,13 +28,21 @@ export function OrdersTab({
 }) {
   const [orders, setOrders] = useLoaded(client, readFirstPage);
 
+  const latest = useRef<OrdersPage>(undefined);
+
+  const update = async (initial: OrdersPage, read: ReadFrom): Promise<void> => {
+    const shown = latest.current ?? initial;
+    const next = await read(client, shown);
+    if ((latest.current ?? initial) !== shown) return update(initial, read);
+    latest.current = next;
+    setOrders(next);
+  };
+
   const close = () => {
     onOpenOrder(null);
-    if (orders.state !== "ready") return;
-    const shown = orders.value;
-    void readFirstPage(client)
-      .then((fresh) => setOrders(caughtUp(shown, fresh)))
-      .catch(console.warn);
+    if (orders.state === "ready") {
+      void update(orders.value, rereadShown).catch(console.warn);
+    }
   };
 
   return (
@@ -43,9 +53,8 @@ export function OrdersTab({
         <Text style={styles.detail}>{orders.message}</Text>
       ) : (
         <OrderList
-          client={client}
           page={orders.value}
-          onPage={setOrders}
+          onShowOlder={() => update(orders.value, readOlder)}
           onOpen={onOpenOrder}
         />
       )}
@@ -55,14 +64,12 @@ export function OrdersTab({
 }
 
 function OrderList({
-  client,
   page,
-  onPage,
+  onShowOlder,
   onOpen,
 }: {
-  client: CourierClient;
   page: OrdersPage;
-  onPage: (page: OrdersPage) => void;
+  onShowOlder: () => Promise<void>;
   onOpen: (orderId: string) => void;
 }) {
   const sections = [
@@ -83,14 +90,7 @@ function OrderList({
       )}
       renderItem={({ item }) => <OrderRow order={item} onOpen={() => onOpen(item.id)} />}
       ListFooterComponent={
-        page.nextPage === null ? undefined : (
-          <OlderOrders
-            client={client}
-            page={page}
-            before={page.nextPage}
-            onPage={onPage}
-          />
-        )
+        page.nextPage === null ? undefined : <OlderOrders onShowOlder={onShowOlder} />
       }
     />
   );
@@ -120,17 +120,7 @@ function OrderRow({ order, onOpen }: { order: ListedOrder; onOpen: () => void })
   );
 }
 
-function OlderOrders({
-  client,
-  page,
-  before,
-  onPage,
-}: {
-  client: CourierClient;
-  page: OrdersPage;
-  before: string;
-  onPage: (page: OrdersPage) => void;
-}) {
+function OlderOrders({ onShowOlder }: { onShowOlder: () => Promise<void> }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -138,7 +128,7 @@ function OlderOrders({
     setLoading(true);
     setError(undefined);
     try {
-      onPage(withOlder(page, await fetchOrders(client, before)));
+      await onShowOlder();
     } catch (failure) {
       if (!isAccountRefusal(failure)) setError(customerMessage(failure));
     } finally {
@@ -164,7 +154,9 @@ function OlderOrders({
   );
 }
 
-function withOlder(shown: OrdersPage, older: OrdersPage): OrdersPage {
+async function readOlder(client: CourierClient, shown: OrdersPage): Promise<OrdersPage> {
+  if (shown.nextPage === null) return shown;
+  const older = await fetchOrders(client, shown.nextPage);
   const moved = new Set(older.past.map((order) => order.id));
   return {
     active: shown.active.filter((order) => !moved.has(order.id)),
@@ -173,14 +165,15 @@ function withOlder(shown: OrdersPage, older: OrdersPage): OrdersPage {
   };
 }
 
-function caughtUp(shown: OrdersPage, fresh: OrdersPage): OrdersPage {
-  const known = new Set([...fresh.active, ...fresh.past].map((order) => order.id));
-  const older = shown.past.filter((order) => !known.has(order.id));
-  return {
-    active: fresh.active,
-    past: [...fresh.past, ...older],
-    nextPage: older.length > 0 ? shown.nextPage : fresh.nextPage,
-  };
+async function rereadShown(
+  client: CourierClient,
+  shown: OrdersPage,
+): Promise<OrdersPage> {
+  let fresh = await readFirstPage(client);
+  while (fresh.nextPage !== null && fresh.past.length < shown.past.length) {
+    fresh = await readOlder(client, fresh);
+  }
+  return fresh;
 }
 
 const styles = StyleSheet.create({

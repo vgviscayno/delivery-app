@@ -3,7 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { vi } from "vitest";
 import { ORDER, rows, settingsReplies } from "./checkout-fakes";
 
-type Reply = { data: object[] | null; error: object | null };
+export type Reply = { data: object[] | null; error: object | null };
 
 export const failed: Reply = { data: null, error: { message: "boom", code: "XX000" } };
 
@@ -93,7 +93,7 @@ export function ordersClient({
   lines = rows(tapaLine, ribeyeLine),
   shopPhone = "+639170000000",
 }: {
-  orders?: Reply[];
+  orders?: (Reply | Promise<Reply>)[];
   order?: Reply;
   lines?: Reply;
   shopPhone?: string | null;
