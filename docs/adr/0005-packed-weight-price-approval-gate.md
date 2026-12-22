@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # A packed-weight tolerance breach blocks dispatch until a dispatcher records the customer's answer
 
 `0004-provisional-then-final-order-pricing.md` records what changed between the price a customer agreed to and the price of what was actually packed. This decision covers what *happens* when that change is large: when any per-weight line's `weight_delta_grams` exceeds its captured `tolerance_grams` in either direction, the Delivery cannot be picked up until a **dispatcher phones the customer** and records their answer. The customer may approve the revised Order, decline the affected lines and let the rest go out, or cancel outright. **No money moves** — this is a conversation and a lock, not a charge.

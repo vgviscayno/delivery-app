@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Rules the client runtimes force on shared code
 
 The console runs in browsers. The mobile apps run on Hermes, inside Expo builds. Each has constraints that shape code in `packages/`, and that would be easy to "fix" back into a bug.

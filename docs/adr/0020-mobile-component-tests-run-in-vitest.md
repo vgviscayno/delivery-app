@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Mobile component tests run in Vitest, on real React Native
 
 The mobile apps test their components with Vitest and React Native Testing Library (RNTL), the same runner as every other package in the workspace. `react-native` is loaded by the `vitest-native` plugin with its `native` engine: React Native's own JavaScript runs, with its Flow stripped by `@react-native/babel-preset`, and only the native boundary (TurboModules and native host components) is mocked. The settings both apps share live in `@courier/mobile-test`, whose `mobileTestConfig()` an app's `vitest.config.mts` exports as is. Both apps are wired up, so the driver's pure `*.test.ts` modules run on the same engine as the customer's; the driver adds RNTL and `test-renderer` to its dev dependencies when its first component test lands. It pins the engine to `native` and the platform to `android`, the only platform the apps ship on (ADR 0019).

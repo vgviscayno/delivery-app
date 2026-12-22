@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Tests resolve workspace packages from source
 
 `@courier/config`, `@courier/domain` and `@courier/api-client` point `main`, `types` and `exports` at `dist`, so Metro, `vite build` and `tsc` read built output. Vitest instead reads `src`, through an extra export condition, `@courier/source`, that only the Vitest configs name. An edit to a package shows up in the next single-file test run, with no build first (#152).

@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Drivers are invited by an Edge Function, and deactivated rather than deleted
 
 A dispatcher provisions a driver from the console by giving an email and a name. Auth emails the driver an invite carrying a one-time code, and the driver app turns that code, plus a password the driver chooses, into their first sign-in. Later sign-ins use only the password.

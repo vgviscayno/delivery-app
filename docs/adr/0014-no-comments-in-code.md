@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # No comments in code
 
 Source files carry no comments. `scripts/check-comments.mjs` enforces it in `pnpm verify` and in CI's `comments` job, for `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.sql` and `.sh` files. What a comment used to say goes somewhere that is checked or read on purpose:
@@ -12,7 +8,7 @@ Source files carry no comments. `scripts/check-comments.mjs` enforces it in `pnp
 - **A known shortcut** ("until then", "for now", a placeholder) goes in a GitHub issue, so the debt is visible and someone can pick it up.
 - **A domain term** goes in `GLOSSARY.md`.
 
-**Why: comments in this repo are mostly written by agents, and agents read them back as truth.** A comment that explains a workaround makes the workaround look settled, and the next change copies it. A comment that has gone stale gets repeated as fact. An ADR has a date and a status and can be superseded. An issue can be closed. A comment can only go quietly wrong.
+**Why: comments in this repo are mostly written by agents, and agents read them back as truth.** A comment that explains a workaround makes the workaround look settled, and the next change copies it. A comment that has gone stale gets repeated as fact. An ADR is replaced and deleted when its decision changes, and git keeps the old one. An issue can be closed. A comment can only go quietly wrong.
 
 **Why a rule goes in code, not in an ADR: agents handle nuance in prose badly.** A rule an agent has to remember gets forgotten, and a rule the code enforces does not. While #130 was being built, an agent twice proposed writing a rule into an ADR, and both times the code took the rule instead. `createCourierClient` signs out on any `PT403`, so no caller has to remember the refusal rule from ADR 0015. A caveat proposed for ADR 0019, that any column from the server may be null, became #146 instead: the RPC types are to be widened, so no caller has to remember it.
 

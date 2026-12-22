@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # The console's Products grid is a draft saved row by row, and its tours only point
 
 The console's Catalog mode edits Products like a spreadsheet: one row per Product. Every edit is a local draft kept in the page, and nothing is written until Save.

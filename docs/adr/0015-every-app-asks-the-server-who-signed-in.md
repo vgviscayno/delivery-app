@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Every app asks the server who signed in, and keeps phone sessions encrypted
 
 Customers, drivers and dispatchers all sign in to the one Supabase Auth instance. Authenticating proves only that an account exists, so each surface then asks the server who the account is: `console_profile()`, or the customer or driver equivalent. Anything except an active account of that surface's kind is signed straight back out, and the surface reports `refused`.

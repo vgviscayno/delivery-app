@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Storage uploads take a fresh path, and an orphan beats a broken link
 
 Product photos and the QR Ph image live in Supabase Storage. Every upload takes a new path and never overwrites, and when a write fails part-way, the rule is to leave an orphaned file rather than risk a record pointing at a file that's gone.

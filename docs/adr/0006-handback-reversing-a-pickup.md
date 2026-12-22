@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # A dispatcher can reverse a pickup, returning a Delivery to `Unassigned`
 
 The courier status `Picked up` asserts a physical fact: **exactly one driver holds the goods in a vehicle.** When that driver cannot continue — the vehicle fails, they fall ill, the handset dies in a dead zone — the goods have to reach the customer some other way. The system cannot move meat; only a person can. A **Handback** is the record that a person did.

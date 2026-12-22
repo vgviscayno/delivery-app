@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Orders are placed through an Edge Function, and `submit_order` trusts only the service role
 
 A customer places an Order by calling the `submit-order` Edge Function, not an RPC. Some submission gates can't run inside a Postgres transaction: the Delivery radius (#67) is road distance from Mapbox Directions, which needs a secret token and an HTTP call, and must fail closed. The function runs those gates first, then calls `public.submit_order` with the service-role key, so the whole Order and its Delivery are still written in one transaction.

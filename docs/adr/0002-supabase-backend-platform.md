@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Supabase as the backend platform
 
 The backend runtime — auth, data storage, realtime location fan-out, and proof-of-delivery photo storage — is **Supabase** (Postgres + PostGIS + Realtime + Auth + Storage), not a custom TypeScript server or another managed BaaS (Firebase, Convex, Ably/Pusher + a separate database).

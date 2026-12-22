@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Orders snapshot catalog and address data instead of referencing live records
 
 _(Filename kept as `0003-catalog-snapshot-on-order.md`; the address extension below was added by ticket 33 and is the same decision applied to a second entity.)_

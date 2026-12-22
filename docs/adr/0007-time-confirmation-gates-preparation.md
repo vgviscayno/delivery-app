@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # A requested delivery time is promised by a dispatcher on the phone, and blocks preparation until they answer
 
 An Order may now be placed for a future delivery day, up to seven days ahead, and the customer may ask for a **30-minute window** within the Ordering window rather than taking ASAP. That request is only ever a request. **Nothing in the system promises a time.** On the delivery-day morning a dispatcher looks at the whole day, decides, and rings the customer to agree it — and the Order cannot advance to `Preparing` until they have. The promise exists because a person made it.

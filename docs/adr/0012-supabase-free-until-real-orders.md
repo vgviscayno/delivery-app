@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Supabase Free until the pilot takes real orders
 
 The backend runs on Supabase's Free plan until the pilot takes its first real order, then moves to Pro (#92). Free has no branching, so ADR 0009's preview branch per PR is set aside until then. The three backends become two, local and production, and the release path is rebuilt from what Free allows.
@@ -25,7 +21,7 @@ The console deploys from `main` only, pointed at production. There are no PR pre
 
 ## Consequences
 
-- **ADR 0009 is partly superseded.** Its preview branches and PR previews are suspended until #92. Its pilot decisions, running on production and sideloading the driver app, are unaffected.
+- **ADR 0009's preview branches and PR previews are on hold until #92.** Its pilot decisions, running on production and sideloading the driver app, are unaffected.
 - **Nothing hosted sees a migration before production does.** The dry run shows which migrations would apply, not whether they succeed. A migration that works on a fresh local database but fails against production's existing data is caught only by the push itself. Production holds no real data yet, so a failed push costs a fix-forward migration, not the shop's data.
 - **A migration can only be pushed from a commit whose `database` job ran.** That job runs only when `supabase/` or `packages/db/` changes, so a TypeScript-only merge on top of a migration leaves `main`'s head with it skipped, and `Migrate production` refuses until another database change lands. ADR 0009's path had the same gap; #92 carries it.
 - **The production project must not sit idle for a week.** Free pauses it, and a paused project breaks the console and `Migrate production` until someone resumes it from the dashboard. Resuming keeps the data.

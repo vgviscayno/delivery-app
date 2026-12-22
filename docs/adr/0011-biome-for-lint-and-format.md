@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Biome lints and formats, replacing ESLint and Prettier
 
 One tool, Biome, lints and formats the repo. `pnpm check` runs both without changing anything, and CI runs the same checks with `pnpm check:ci` (`biome ci`). `pnpm fix` applies the safe fixes. ESLint and Prettier are gone.

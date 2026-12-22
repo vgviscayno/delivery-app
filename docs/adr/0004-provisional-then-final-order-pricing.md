@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # An Order's price is provisional at submission and final at packing
 
 Per-weight Products (ribeye at a rate per kilogram, cut to order) cannot be priced exactly until staff physically pack them, so an Order's price cannot be fixed at submission. Every Order line item therefore carries **three** money fields — `provisional_total` (agreed at submission), `final_total` (set when packed), and `money_delta` (the difference) — and per-weight lines additionally carry `estimated_weight_grams`, `packed_weight_grams` and `weight_delta_grams`. The record is written and kept; **no money moves on the delta** in this version.

@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # A packed Order leaves the shop only after a dispatcher records that it was paid
 
 The shop takes no cash and dispatches nothing unpaid. Customers pay by bank transfer or GCash through QR Ph, and the driver never handles money (business owner, 2026-09-23, via map ticket [How the shop gets paid, and its exposure on packed goods](https://github.com/vgviscayno/delivery-app/issues/47)). Because an Order's price is only final once it is packed (ADR 0004), the customer pays **after packing and before dispatch**: the Final price plus the Delivery fee. A dispatcher who sees the money arrive in the shop's account records a **Payment confirmation**, and the Delivery cannot advance to `Picked up` until one exists. No money moves through the system. The record is a person's assertion that it moved elsewhere, in the same way that Price approval records consent and not a charge.

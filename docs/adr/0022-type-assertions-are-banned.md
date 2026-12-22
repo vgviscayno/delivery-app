@@ -1,7 +1,3 @@
----
-status: accepted
----
-
 # Type assertions are banned
 
 Code outside generated files carries no `as` assertion apart from `as const`, and no non-null `!` (#148). Biome enforces both: `nursery/noUnsafeTypeAssertion` and `style/noNonNullAssertion` are errors in `biome.jsonc`.
