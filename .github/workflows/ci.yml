@@ -109,6 +109,11 @@ jobs:
       - name: pgTAP
         run: pnpm test:db
 
+      - name: One pgTAP file without a reset
+        run: |
+          pnpm --filter @courier/db test:scripts
+          pnpm test:db:file supabase/tests/shop_settings_test.sql
+
       # The generated types are committed, so a schema change and the TypeScript it
       # breaks land in the same PR.
       - name: Generated types are up to date

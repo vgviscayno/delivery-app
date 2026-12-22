@@ -18,7 +18,9 @@
     "lint:plpgsql": "node scripts/check.mjs plpgsql",
     "lint:guards": "node scripts/check.mjs guards",
     "lint:gates": "node scripts/check.mjs schemas rls matrix plpgsql guards",
-    "test:db": "node scripts/test-db.mjs"
+    "test:db": "node scripts/test-db.mjs",
+    "test:db:file": "node scripts/test-db-file.mjs",
+    "test:scripts": "node --test \"scripts/*.test.mjs\""
   },
   "devDependencies": {
     "pg": "^8.16.3",

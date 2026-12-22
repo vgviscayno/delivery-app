@@ -214,6 +214,7 @@ fills in a dozen placeholder Products across five Categories.
 | `pnpm fix`             | Applies Biome's safe fixes and formatting                      |
 | `pnpm test`            | Vitest. Never needs Docker                                     |
 | `pnpm test:db`         | pgTAP against local Supabase, after an unseeded reset          |
+| `pnpm test:db:file`    | One pgTAP file, rolled back, without a reset                   |
 | `pnpm db:lint`         | All three gates: schemas first, since it decides what they see |
 | `pnpm db:lint:rls`     | Fails if any table in an exposed schema has row security off   |
 | `pnpm db:lint:matrix`  | Fails if the role × resource matrix misses a reachable object  |
@@ -320,3 +321,10 @@ internals.
 input** — `pnpm test:db` resets with `--no-seed` first, so nothing in the seed can
 quietly become the reason a test passes. It seeds again once the tests finish, pass or
 fail, so the console can still sign in to the local database afterwards.
+
+`pnpm test:db:file supabase/tests/<name>_test.sql` is the fast loop on one file. In one
+rolled-back transaction it clears the seed and local data, applies the pending
+migrations, installs the test factories and runs the file. It stops when an applied
+migration has been edited since, and names the one reset that leaves it pending. A
+migration that can't run inside a transaction needs `pnpm test:db`, which stays the final
+check.

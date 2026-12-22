@@ -23,6 +23,7 @@
     "test": "turbo run test",
     "test:affected": "turbo run test:affected",
     "test:db": "turbo run test:db",
+    "test:db:file": "pnpm --filter @courier/db test:db:file",
     "db:start": "pnpm --filter @courier/db start",
     "db:reset": "pnpm --filter @courier/db reset",
     "db:seed": "pnpm --filter @courier/db seed",
