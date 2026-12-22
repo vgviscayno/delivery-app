@@ -7,10 +7,11 @@ import {
   setDefaultAddress,
 } from "@courier/api-client";
 import { useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AddressEntry, type EntryStart } from "./AddressEntry";
 import { addressLines } from "./address-lines";
 import { customerMessage } from "./customer-message";
+import { FullScreenModal } from "./FullScreenModal";
 import { formStyles } from "./form";
 import type { MapSetup } from "./mapbox";
 import { useLoaded } from "./use-loaded";
@@ -84,7 +85,7 @@ export function AddressBook({ client, maps }: { client: CourierClient; maps: Map
         onPress={() => setEntry({ kind: "adding" })}
       />
       {entry.kind === "closed" ? null : (
-        <Modal visible animationType="slide" onRequestClose={close}>
+        <FullScreenModal onClose={close}>
           <AddressEntry
             client={client}
             maps={maps}
@@ -96,7 +97,7 @@ export function AddressBook({ client, maps }: { client: CourierClient; maps: Map
             }}
             onClose={close}
           />
-        </Modal>
+        </FullScreenModal>
       )}
     </View>
   );
