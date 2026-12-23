@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} as $element where {
+  $name <: r"Text",
+  $attributes <: some JsxAttribute(name=r"accessibilityRole"),
+  not $attributes <: some JsxAttribute(name=r"accessible"),
+  register_diagnostic(span=$element, message="A Text with an accessibilityRole needs accessible: without it, Android hides the role from screen readers.", severity="error")
+}

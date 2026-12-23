@@ -14,17 +14,10 @@ import {
   pesoLabel,
 } from "@courier/domain";
 import { type ReactNode, useCallback, useState } from "react";
-import {
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { addressLines } from "./address-lines";
 import { deliveryDayLabel } from "./delivery-day";
+import { FullScreenModal } from "./FullScreenModal";
 import { useLoaded } from "./use-loaded";
 
 export function OrderScreen({
@@ -40,23 +33,21 @@ export function OrderScreen({
   const [order] = useLoaded(client, read);
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
-      <View style={styles.screen}>
-        <View style={styles.header}>
-          <Text style={styles.heading}>Your order</Text>
-          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
-            <Text style={styles.link}>Close</Text>
-          </Pressable>
-        </View>
-        {order.state === "loading" ? (
-          <Text style={styles.body}>Opening your Order…</Text>
-        ) : order.state === "error" ? (
-          <Text style={styles.body}>{order.message}</Text>
-        ) : (
-          <Detail client={client} order={order.value} />
-        )}
+    <FullScreenModal onClose={onClose}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Your order</Text>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+          <Text style={styles.link}>Close</Text>
+        </Pressable>
       </View>
-    </Modal>
+      {order.state === "loading" ? (
+        <Text style={styles.body}>Opening your Order…</Text>
+      ) : order.state === "error" ? (
+        <Text style={styles.body}>{order.message}</Text>
+      ) : (
+        <Detail client={client} order={order.value} />
+      )}
+    </FullScreenModal>
   );
 }
 
@@ -210,7 +201,6 @@ function ShopPhone({ client }: { client: CourierClient }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -22,6 +22,7 @@
       "!.github/workflows/weekly-update.yml"
     ]
   },
+  "plugins": ["./scripts/accessible-text.grit"],
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,

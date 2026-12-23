@@ -32,12 +32,14 @@ export const surfaces = {
   },
   customer: {
     dir: path.join(repoRoot, "apps", "customer"),
+    androidPackage: "com.courierops.customer",
     url: "EXPO_PUBLIC_SUPABASE_URL",
     key: "EXPO_PUBLIC_SUPABASE_ANON_KEY",
     mobile: true,
   },
   driver: {
     dir: path.join(repoRoot, "apps", "driver"),
+    androidPackage: "com.courierops.driver",
     url: "EXPO_PUBLIC_SUPABASE_URL",
     key: "EXPO_PUBLIC_SUPABASE_ANON_KEY",
     mobile: true,

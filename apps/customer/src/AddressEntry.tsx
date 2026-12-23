@@ -175,7 +175,7 @@ function SearchStep({ state, step, dispatch }: StepProps<"search">) {
         onPress={() => dispatch({ type: "searchPressed" })}
       />
       {results.kind === "failed" ? (
-        <Text style={formStyles.error} accessibilityRole="alert">
+        <Text style={formStyles.error} accessible accessibilityRole="alert">
           Couldn't search. Try again.
         </Text>
       ) : results.kind === "found" && results.matches.length === 0 ? (
@@ -307,7 +307,7 @@ function DetailsStep({ state, step, dispatch }: StepProps<"details">) {
         </>
       ) : null}
       {save.kind === "failed" ? (
-        <Text style={formStyles.error} accessibilityRole="alert">
+        <Text style={formStyles.error} accessible accessibilityRole="alert">
           {save.message}
         </Text>
       ) : null}
@@ -348,7 +348,7 @@ function Field({
         keyboardType={keyboardType}
       />
       {error ? (
-        <Text style={formStyles.error} accessibilityRole="alert">
+        <Text style={formStyles.error} accessible accessibilityRole="alert">
           {error}
         </Text>
       ) : null}

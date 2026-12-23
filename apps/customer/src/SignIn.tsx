@@ -62,7 +62,7 @@ export function SignIn({ notice, busy, onSignIn, onSignUp }: SignInProps) {
     <View style={formStyles.screen}>
       <Text style={formStyles.heading}>{signingUp ? "Open an Account" : "Sign in"}</Text>
       {notice ? (
-        <Text style={formStyles.notice} accessibilityRole="alert">
+        <Text style={formStyles.notice} accessible accessibilityRole="alert">
           {notice}
         </Text>
       ) : null}

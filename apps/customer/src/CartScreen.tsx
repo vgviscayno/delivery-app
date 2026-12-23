@@ -22,7 +22,7 @@ import {
   shelfPrice,
 } from "@courier/domain";
 import { useEffect, useEffectEvent, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AddressEntry } from "./AddressEntry";
 import { AmountPicker } from "./AmountPicker";
 import { addressLines } from "./address-lines";
@@ -42,6 +42,7 @@ import {
   removeLine,
 } from "./cart";
 import { customerMessage } from "./customer-message";
+import { FullScreenModal } from "./FullScreenModal";
 import type { MapSetup } from "./mapbox";
 import { type Loaded, useLoaded } from "./use-loaded";
 
@@ -78,7 +79,7 @@ export function CartScreen({
 
   if (addresses.state === "ready" && addresses.value.length === 0) {
     return (
-      <Modal animationType="slide" onRequestClose={onClose}>
+      <FullScreenModal onClose={onClose}>
         <AddressEntry
           client={client}
           maps={maps}
@@ -86,7 +87,7 @@ export function CartScreen({
           onSaved={setAddresses}
           onClose={onClose}
         />
-      </Modal>
+      </FullScreenModal>
     );
   }
 
@@ -122,60 +123,58 @@ export function CartScreen({
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
-      <View style={styles.screen}>
-        <View style={styles.header}>
-          <Text style={styles.heading}>Cart</Text>
-          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
-            <Text style={styles.closeLabel}>Close</Text>
-          </Pressable>
-        </View>
-        {refused.some((failure) => failure.kind === "today_closed") && (
-          <Text style={styles.banner} accessibilityRole="alert">
-            We're no longer delivering today.
-          </Text>
-        )}
-        <FlatList
-          data={cart}
-          keyExtractor={(line) => line.productId}
-          contentContainerStyle={styles.lines}
-          ListEmptyComponent={<Text style={styles.note}>Your cart is empty.</Text>}
-          ListHeaderComponent={refreshFailed ? <RefreshFailed /> : undefined}
-          ListFooterComponent={
-            cart.length > 0 ? (
-              <DeliverTo
-                addresses={addresses}
-                chosen={address}
-                locked={locked}
-                onChoose={setChosen}
-              />
-            ) : undefined
-          }
-          renderItem={({ item }) => (
-            <Line
-              line={item}
-              flag={flags[item.productId]}
+    <FullScreenModal onClose={onClose}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Cart</Text>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+          <Text style={styles.closeLabel}>Close</Text>
+        </Pressable>
+      </View>
+      {refused.some((failure) => failure.kind === "today_closed") && (
+        <Text style={styles.banner} accessible accessibilityRole="alert">
+          We're no longer delivering today.
+        </Text>
+      )}
+      <FlatList
+        data={cart}
+        keyExtractor={(line) => line.productId}
+        contentContainerStyle={styles.lines}
+        ListEmptyComponent={<Text style={styles.note}>Your cart is empty.</Text>}
+        ListHeaderComponent={refreshFailed ? <RefreshFailed /> : undefined}
+        ListFooterComponent={
+          cart.length > 0 ? (
+            <DeliverTo
+              addresses={addresses}
+              chosen={address}
               locked={locked}
-              onAmount={(amount) =>
-                onChange((current) => changeAmount(current, item.productId, amount))
-              }
-              onRemove={() => onChange((current) => removeLine(current, item.productId))}
+              onChoose={setChosen}
             />
-          )}
-        />
-        {cart.length > 0 && (
-          <Footer
-            cart={cart}
-            settings={settings}
-            error={unconfirmed ? UNCONFIRMED : error}
-            placing={placing}
-            retrying={unconfirmed !== null}
-            canPlace={address !== null}
-            onPlace={() => void place()}
+          ) : undefined
+        }
+        renderItem={({ item }) => (
+          <Line
+            line={item}
+            flag={flags[item.productId]}
+            locked={locked}
+            onAmount={(amount) =>
+              onChange((current) => changeAmount(current, item.productId, amount))
+            }
+            onRemove={() => onChange((current) => removeLine(current, item.productId))}
           />
         )}
-      </View>
-    </Modal>
+      />
+      {cart.length > 0 && (
+        <Footer
+          cart={cart}
+          settings={settings}
+          error={unconfirmed ? UNCONFIRMED : error}
+          placing={placing}
+          retrying={unconfirmed !== null}
+          canPlace={address !== null}
+          onPlace={() => void place()}
+        />
+      )}
+    </FullScreenModal>
   );
 }
 
@@ -455,7 +454,6 @@ function flagLabel(line: CartLine, flag: LineFlag): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

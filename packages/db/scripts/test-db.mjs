@@ -16,21 +16,14 @@
 //
 //   pnpm --filter @courier/db test:db supabase/tests/customer_addresses_test.sql
 
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { packageRoot, repoRoot, seed, supabase, withClient } from "./db.mjs";
-
-const factories = await readFile(
-  path.join(packageRoot, "sql", "test-factories.sql"),
-  "utf8",
-);
+import { repoRoot, seed, supabase, withClient } from "./db.mjs";
+import { clearingProblem, installTestTools } from "./test-setup.mjs";
 
 supabase(["db", "reset", "--no-seed"]);
 
-await withClient(async (client) => {
-  await client.query("create extension if not exists pgtap with schema extensions");
-  await client.query(factories);
-});
+const problem = await withClient(clearingProblem);
+await withClient(installTestTools);
 
 const only = process.argv.slice(2).map((file) => path.resolve(repoRoot, file));
 const tests = supabase(["test", "db", ...only], { allowFailure: true });
@@ -40,6 +33,13 @@ try {
 } catch (error) {
   console.error(
     `pgTAP finished, but re-seeding the local database failed: ${error.message}`,
+  );
+  process.exit(tests.status || 1);
+}
+
+if (problem) {
+  console.error(
+    `sql/clear-local-data.sql needs updating for \`pnpm test:db:file\`: ${problem}.`,
   );
   process.exit(tests.status || 1);
 }
